@@ -22,6 +22,7 @@
 #include "components/UITheme.h"
 #include "features/status_overlay/Layout.h"
 #include "fontIds.h"
+#include "network/background/BackgroundServerPolicy.h"
 #include "network/background/BackgroundWebServer.h"
 #include "network/background/BackgroundWifiService.h"
 #include "network/wifi/WifiUtil.h"
@@ -358,6 +359,20 @@ void CrossPointWebServerActivity::stopWebServer() {
   }
 }
 
+bool CrossPointWebServerActivity::remoteSessionIdle() {
+  if (!joinCurrentNetwork) {
+    return false;
+  }
+  const uint32_t requests = webServer->getRequestCount();
+  const unsigned long now = millis();
+  if (lingerLastActivityMs == 0 || requests != lingerSeenRequests || webServer->transferInProgress()) {
+    lingerSeenRequests = requests;
+    lingerLastActivityMs = now;
+    return false;
+  }
+  return background_server::evaluateLinger(now, lingerLastActivityMs) == background_server::LingerAction::EndSession;
+}
+
 void CrossPointWebServerActivity::exitToOrigin() {
   if (returnBookPath.empty()) {
     activityManager.goHome();
@@ -496,6 +511,12 @@ void CrossPointWebServerActivity::loop() {
 
       // Update upload progress (for Calibre mode UI)
       updateUploadProgress();
+
+      if (remoteSessionIdle()) {
+        LOG_INF("WEBACT", "Remote transfer session idle; leaving File Transfer");
+        exitToOrigin();
+        return;
+      }
     }
 
     // Handle exit on Back button (also check outside loop)

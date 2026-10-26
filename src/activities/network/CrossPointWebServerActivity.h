@@ -29,8 +29,11 @@ class CrossPointWebServerActivity final : public Activity {
   WebServerActivityState state = WebServerActivityState::MODE_SELECTION;
   std::string returnBookPath;
   // Entered from POST /api/transfer-mode: skip the mode prompt and serve on the
-  // network the session already joined.
+  // network the session already joined. Nobody is at the device to press Exit,
+  // so the screen leaves on its own after the session linger with no traffic.
   bool joinCurrentNetwork = false;
+  uint32_t lingerSeenRequests = 0;
+  unsigned long lingerLastActivityMs = 0;
 
   // Network mode
   NetworkMode networkMode = NetworkMode::JOIN_NETWORK;
@@ -71,6 +74,7 @@ class CrossPointWebServerActivity final : public Activity {
   void stopWebServer();
   void updateUploadProgress();
   void exitToOrigin();
+  bool remoteSessionIdle();
 
  public:
   explicit CrossPointWebServerActivity(GfxRenderer& renderer, MappedInputManager& mappedInput,
