@@ -25,7 +25,10 @@ constexpr char DEVICE_ID[] = "crosspoint-reader";
 // Default 16KB buffers cause OOM during TLS handshake.
 constexpr int HTTP_BUF_SIZE = 2048;
 
-extern "C" esp_err_t arduino_esp_crt_bundle_attach(void* conf);
+// IDF's bundle attach carries its own embedded CA store. The Arduino variant only
+// works after arduino_esp_crt_bundle_set(), which nothing calls: every HTTPS sync
+// failed with "Failed to attach bundle" then CA_CHAIN_REQUIRED (-0x7680), 2026-10-27.
+extern "C" esp_err_t esp_crt_bundle_attach(void* conf);
 // Cloudflare tunnels send a 3-cert Google Trust Services chain. During the TLS handshake
 // mbedTLS makes many small allocations that collectively consume ~48KB of heap. With only
 // ~50KB free after WiFi connects, the session drove min-free-ever down to 2600 bytes before
@@ -176,7 +179,7 @@ esp_http_client_handle_t createClient(const char* url, ResponseBuffer* buf, KoSy
   config.timeout_ms = 15000;
   config.buffer_size = HTTP_BUF_SIZE;
   config.buffer_size_tx = HTTP_BUF_SIZE;
-  config.crt_bundle_attach = arduino_esp_crt_bundle_attach;
+  config.crt_bundle_attach = esp_crt_bundle_attach;
   config.disable_auto_redirect = true;
 
   config.username = KOREADER_STORE.getUsername().c_str();

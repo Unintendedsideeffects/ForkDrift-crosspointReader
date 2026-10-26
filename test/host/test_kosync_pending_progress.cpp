@@ -65,3 +65,11 @@ TEST_CASE("push outcomes: auth/network/heap stop the session, 4xx drops, 5xx ret
   CHECK(classifyPush(KOReaderSyncClient::LOW_MEMORY, 0) == PushOutcome::KeepStop);
   CHECK(classifyPush(KOReaderSyncClient::NO_CREDENTIALS, 0) == PushOutcome::KeepStop);
 }
+
+TEST_CASE("a failed push waits a minute before the next attempt") {
+  CHECK(kosync_pending::attemptDue(false, 5, 0));
+  CHECK_FALSE(kosync_pending::attemptDue(true, 1000 + kosync_pending::kRetryGapMs - 1, 1000));
+  CHECK(kosync_pending::attemptDue(true, 1000 + kosync_pending::kRetryGapMs, 1000));
+  // millis() wrap: unsigned subtraction still measures elapsed time.
+  CHECK(kosync_pending::attemptDue(true, 10, static_cast<unsigned long>(-1) - kosync_pending::kRetryGapMs));
+}

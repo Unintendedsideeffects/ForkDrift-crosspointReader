@@ -72,6 +72,15 @@ inline PushOutcome classifyPush(const KOReaderSyncClient::Error error, const int
   }
 }
 
+// A failed push is not retried for a minute. The USB server re-asks its
+// network-ready hooks on every start attempt, and an immediate retry kept
+// deferring it, so it never came up (2026-10-27).
+constexpr unsigned long kRetryGapMs = 60UL * 1000UL;
+
+inline bool attemptDue(const bool attempted, const unsigned long nowMs, const unsigned long lastAttemptMs) {
+  return !attempted || nowMs - lastAttemptMs >= kRetryGapMs;
+}
+
 // SD queue (/.crosspoint/kosync_pending.json). All three are safe to call from
 // different tasks: the reader queues on the main loop while a session pushes
 // on its own task.

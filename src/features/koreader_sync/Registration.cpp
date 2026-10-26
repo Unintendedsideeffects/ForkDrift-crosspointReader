@@ -42,11 +42,15 @@ bool hasCredentials() { return KOREADER_STORE.hasCredentials(); }
 // the web server takes its heap. On bgwifi the push runs on that task; the USB
 // server is driven from the main loop, so there it gets a short-lived task and
 // holds the server down until the push finishes (or the cap passes).
-constexpr uint32_t PUSH_TASK_STACK = 4096;  // KOReaderSyncActivity's sync task completes TLS on 4 KB
+// 4 KB overflowed in the HTTPS handshake on device (2026-10-27, Grimmory over TLS);
+// 8 KB matches the Terminus fetch task and bgwifi, which run the same client stack.
+constexpr uint32_t PUSH_TASK_STACK = 8192;
 constexpr uint32_t PUSH_TASK_OVERHEAD = 1024;
 constexpr uint32_t PUSH_WAIT_CAP_MS = 15000;
 std::atomic<bool> pushTaskRunning{false};
 unsigned long pushDeferDeadlineMs = 0;
+bool pushAttempted = false;
+unsigned long lastPushAttemptMs = 0;
 
 void pushTask(void*) {
   kosync_pending::pushAll();
@@ -55,9 +59,12 @@ void pushTask(void*) {
 }
 
 void onBackgroundNetworkReady() {
-  if (pushTaskRunning || !KOREADER_STORE.hasCredentials() || !kosync_pending::hasPending()) {
+  if (pushTaskRunning || !KOREADER_STORE.hasCredentials() ||
+      !kosync_pending::attemptDue(pushAttempted, millis(), lastPushAttemptMs) || !kosync_pending::hasPending()) {
     return;
   }
+  pushAttempted = true;
+  lastPushAttemptMs = millis();
   if (BG_WIFI.isRunning()) {
     LOG_INF("KOSync", "Network ready; pushing queued progress before server startup");
     kosync_pending::pushAll();

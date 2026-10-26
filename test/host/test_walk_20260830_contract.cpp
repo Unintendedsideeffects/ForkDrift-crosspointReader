@@ -311,3 +311,10 @@ TEST_CASE("Smart network sessions: radio only for book-close sessions and USB") 
   CHECK(slurp("src/activities/network/CalibreConnectActivity.cpp").find("keepsBackgroundServerOnWifiWhileAwake") ==
         std::string::npos);
 }
+
+TEST_CASE("KOSync push task has room for an HTTPS handshake") {
+  // 2026-10-27: a 4 KB KOSyncPush stack overflowed mid-TLS on the first real push
+  // to Grimmory and rebooted the X4. Keep it at the Terminus/bgwifi size.
+  const std::string reg = slurp("src/features/koreader_sync/Registration.cpp");
+  CHECK(reg.find("constexpr uint32_t PUSH_TASK_STACK = 8192;") != std::string::npos);
+}
