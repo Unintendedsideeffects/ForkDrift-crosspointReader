@@ -129,6 +129,7 @@ const WebRouteTableHandler::CoreRoute WebRouteTableHandler::kCore[] = {
 #if ENABLE_REMOTE_CONTROL
     {"/api/open-book", HTTP_POST, &WebRouteTableHandler::invoke<&CrossPointWebServer::handleOpenBook>, nullptr},
 #endif
+    {"/api/transfer-mode", HTTP_POST, &WebRouteTableHandler::invoke<&CrossPointWebServer::handleTransferMode>, nullptr},
     {"/api/settings/raw", HTTP_GET, &WebRouteTableHandler::invoke<&CrossPointWebServer::handleGetSettingsRaw>, nullptr},
 #if ENABLE_REMOTE_CONTROL
     {"/api/remote/button", HTTP_POST, &WebRouteTableHandler::invoke<&CrossPointWebServer::handleRemoteButton>, nullptr},

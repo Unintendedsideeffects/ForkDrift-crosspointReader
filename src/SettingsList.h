@@ -974,7 +974,7 @@ inline void forEachSetting(SettingSink sink, void* ctx, bool hasSleepImages, boo
     if constexpr (CrossPointSettings::supportsBackgroundServer()) {
       emit(SettingInfo::Enum(StrId::STR_BACKGROUND_SERVER, &CrossPointSettings::backgroundServerMode,
                              {StrId::STR_OFF, StrId::STR_SMART}, "backgroundServerMode", StrId::STR_CAT_SYSTEM)
-               .withConfiguratorExport("background_server_on_charge"));
+               .withConfiguratorExport("smart_network"));
 #if ENABLE_WIFI_CLOCK
       emit(SettingInfo::Toggle(StrId::STR_CLOCK_SYNC, &CrossPointSettings::autoSyncDayOnBackgroundPing,
                                "autoSyncDayOnBackgroundPing", StrId::STR_CAT_SYSTEM)

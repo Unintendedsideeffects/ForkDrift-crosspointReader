@@ -63,6 +63,8 @@
 #include "ReadingStatsStore.h"
 #endif
 #include "KOReaderCredentialStore.h"
+#include "KOReaderDocumentId.h"
+#include "KOReaderPendingProgress.h"
 #include "KOReaderSyncActivity.h"
 #include "MappedInputManager.h"
 #include "ProgressMapper.h"
@@ -413,11 +415,10 @@ void EpubReaderActivity::onExit() {
   mappedInput.setReaderMode(false);
   features::status_overlay::clearReaderContext();
 
-  if (section && (lastSavedSpineIndex != currentSpineIndex || lastSavedPage != section->currentPage)) {
-    saveProgress(currentSpineIndex, section->currentPage, section->pageCount);
-    lastSavedSpineIndex = currentSpineIndex;
-    lastSavedPage = section->currentPage;
-  } else if (!section && epub) {
+  if (section) {
+    persistRenderedPosition();
+    queueKOReaderPushOnClose();
+  } else if (epub) {
     saveProgress(currentSpineIndex, nextPageNumber, cachedChapterTotalPageCount);
   }
 
@@ -1516,34 +1517,68 @@ void EpubReaderActivity::onReaderMenuConfirm(EpubReaderMenuActivity::MenuAction 
   }
 }
 
+CrossPointPosition EpubReaderActivity::currentSyncPosition() const {
+  const int currentPage = section ? section->currentPage : nextPageNumber;
+  const int totalPages = section ? section->pageCount : cachedChapterTotalPageCount;
+  CrossPointPosition position = {currentSpineIndex, currentPage, totalPages};
+  position.hasResolvedSpineIndex = true;
+  position.hasMappedPage = true;
+  if (section && currentPage >= 0 && currentPage < section->pageCount) {
+    if (const auto offset = section->getVisibleTextOffsetForPage(static_cast<uint16_t>(currentPage))) {
+      position.visibleTextOffset = *offset;
+      position.hasVisibleTextOffset = true;
+    }
+    const uint16_t paragraphPage =
+        currentPage > 0 ? static_cast<uint16_t>(currentPage - 1) : static_cast<uint16_t>(currentPage);
+    if (const auto paragraphIndex = section->getParagraphIndexForPage(paragraphPage)) {
+      position.paragraphIndex = *paragraphIndex;
+      position.hasParagraphIndex = true;
+    }
+  }
+  return position;
+}
+
+void EpubReaderActivity::persistRenderedPosition() {
+  if (currentSpineIndex == lastSavedSpineIndex && section->currentPage == lastSavedPage) {
+    return;
+  }
+  // The first save of a visit records where the book opened; any later one is a move.
+  if (lastSavedSpineIndex >= 0) {
+    positionMovedThisVisit = true;
+  }
+  saveProgress(currentSpineIndex, section->currentPage, section->pageCount);
+  lastSavedSpineIndex = currentSpineIndex;
+  lastSavedPage = section->currentPage;
+}
+
+void EpubReaderActivity::queueKOReaderPushOnClose() {
+#if ENABLE_INTEGRATIONS && ENABLE_KOREADER_SYNC
+  if (!positionMovedThisVisit || !epub || !KOREADER_STORE.hasCredentials()) {
+    return;
+  }
+  const SavedProgressPosition koPosition = ProgressMapper::toSavedProgress(epub, currentSyncPosition());
+  if (koPosition.xpath.empty()) {
+    LOG_ERR("KOSync", "No XPath for the closing position; not queuing a push");
+    return;
+  }
+  KOReaderPendingProgress record;
+  record.document = KOREADER_STORE.getMatchMethod() == DocumentMatchMethod::FILENAME
+                        ? KOReaderDocumentId::calculateFromFilename(epub->getPath())
+                        : KOReaderDocumentId::calculate(epub->getPath());
+  record.xpath = koPosition.xpath;
+  record.percentage = koPosition.percentage;
+  kosync_pending::queue(std::move(record));
+#endif
+}
+
 bool EpubReaderActivity::launchKOReaderSync() {
   if (!KOREADER_STORE.hasCredentials()) return false;  // no-op: nothing to launch
 
   const int currentPage = section ? section->currentPage : nextPageNumber;
   const int totalPages = section ? section->pageCount : cachedChapterTotalPageCount;
-  std::optional<uint16_t> paragraphIndex;
-  if (section && currentPage >= 0 && currentPage < section->pageCount) {
-    const uint16_t paragraphPage =
-        currentPage > 0 ? static_cast<uint16_t>(currentPage - 1) : static_cast<uint16_t>(currentPage);
-    if (const auto pIdx = section->getParagraphIndexForPage(paragraphPage)) {
-      paragraphIndex = *pIdx;
-    }
-  }
 
   // Pre-compute local KO position and chapter name while Epub is still in RAM.
-  CrossPointPosition localPos = {currentSpineIndex, currentPage, totalPages};
-  localPos.hasResolvedSpineIndex = true;
-  localPos.hasMappedPage = true;
-  if (section && currentPage >= 0 && currentPage < section->pageCount) {
-    if (const auto offset = section->getVisibleTextOffsetForPage(static_cast<uint16_t>(currentPage))) {
-      localPos.visibleTextOffset = *offset;
-      localPos.hasVisibleTextOffset = true;
-    }
-  }
-  if (paragraphIndex.has_value()) {
-    localPos.paragraphIndex = *paragraphIndex;
-    localPos.hasParagraphIndex = true;
-  }
+  const CrossPointPosition localPos = currentSyncPosition();
   SavedProgressPosition localKoPos = ProgressMapper::toSavedProgress(epub, localPos);
   const int tocIdx = epub->getTocIndexForSpineIndex(currentSpineIndex);
   std::string localChapterName = (tocIdx >= 0) ? epub->getTocItem(tocIdx).title : "";
@@ -1946,11 +1981,7 @@ void EpubReaderActivity::render(RenderLock&& lock) {
 
   if (APP_STATE.consumeTransparentSleepWakePaint()) {
     if (!previewRenderOnly && section) {
-      if (currentSpineIndex != lastSavedSpineIndex || section->currentPage != lastSavedPage) {
-        saveProgress(currentSpineIndex, section->currentPage, section->pageCount);
-        lastSavedSpineIndex = currentSpineIndex;
-        lastSavedPage = section->currentPage;
-      }
+      persistRenderedPosition();
       silentIndexNextChapterIfNeeded(viewportWidth, viewportHeight);
     }
     showPendingSyncSaveError();
@@ -2047,11 +2078,7 @@ void EpubReaderActivity::render(RenderLock&& lock) {
   }
 
   if (!previewRenderOnly) {
-    if (currentSpineIndex != lastSavedSpineIndex || section->currentPage != lastSavedPage) {
-      saveProgress(currentSpineIndex, section->currentPage, section->pageCount);
-      lastSavedSpineIndex = currentSpineIndex;
-      lastSavedPage = section->currentPage;
-    }
+    persistRenderedPosition();
 #if ENABLE_READING_STATS
     queueCompletionPromptIfNeeded();
 #endif  // ENABLE_READING_STATS

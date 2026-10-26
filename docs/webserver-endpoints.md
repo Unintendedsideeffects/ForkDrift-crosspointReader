@@ -58,6 +58,7 @@ available while CrossPoint Reader is in File Transfer or Calibre Wireless mode.
     - [POST `/api/pokemon-sprite` - Cache Pokemon Sprite](#post-apipokemon-sprite---cache-pokemon-sprite)
     - [GET `/api/pokemon-team` - Get Pokemon Team](#get-apipokemon-team---get-pokemon-team)
     - [PUT `/api/pokemon-team` - Save Pokemon Team](#put-apipokemon-team---save-pokemon-team)
+    - [POST `/api/transfer-mode` - Switch to File Transfer](#post-apitransfer-mode---switch-to-file-transfer)
     - [POST `/api/remote/button` - Press Remote Button](#post-apiremotebutton---press-remote-button)
     - [POST `/api/screenshot` - Trigger Screenshot](#post-apiscreenshot---trigger-screenshot)
     - [GET `/api/settings` - List Settings Descriptors](#get-apisettings---list-settings-descriptors)
@@ -1660,6 +1661,23 @@ curl -X PUT -H "Content-Type: application/json" \
 
 **Notes:**
 - Gated by `ENABLE_POKEMON_PARTY`
+
+---
+
+### POST `/api/transfer-mode` - Switch to File Transfer
+
+Moves the device onto the File Transfer screen before a heavy upload; leaving Home frees its cover-carousel cache. No request body.
+
+```bash
+curl -X POST http://crosspoint.local/api/transfer-mode
+```
+
+| Status | Body | Meaning |
+|--------|------|---------|
+| `202` | `{"status":"switching"}` | Switching. The connection drops briefly while File Transfer starts its own server on the same network; poll `/api/status` until `fileTransfer` is `true`. |
+| `200` | `{"status":"ready"}` | Already on File Transfer. |
+
+Ignored while a book is open; the radio is off in the reader anyway.
 
 ---
 

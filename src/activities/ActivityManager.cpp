@@ -285,6 +285,11 @@ void ActivityManager::goToFileTransfer(std::string returnBookPath) {
   replaceActivity(std::make_unique<CrossPointWebServerActivity>(renderer, mappedInput, std::move(returnBookPath)));
 }
 
+void ActivityManager::goToFileTransferOnCurrentNetwork() {
+  replaceActivity(std::make_unique<CrossPointWebServerActivity>(renderer, mappedInput, std::string{},
+                                                                /*joinCurrentNetwork=*/true));
+}
+
 void ActivityManager::goToSettings() { replaceActivity(std::make_unique<SettingsActivity>(renderer, mappedInput)); }
 
 void ActivityManager::goToFileBrowser(std::string path) { goToMyLibrary(std::move(path)); }

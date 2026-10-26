@@ -20,6 +20,7 @@ constexpr const char* kRequiresCalibreSyncAll[] = {"integrations"};
 constexpr const char* kRequiresOpdsAll[] = {"calibre_sync"};
 constexpr const char* kRequiresBooksTabUiAll[] = {"opds"};
 constexpr const char* kRequiresTerminusSleepAll[] = {"background_server"};
+constexpr const char* kRequiresSmartNetworkAll[] = {"background_server"};
 constexpr const char* kRequiresClaudeBridgeAll[] = {"background_server"};
 constexpr const char* kRequiresPokemonWallpaperPluginAll[] = {"image_sleep"};
 constexpr const char* kRequiresPokemonPartyAll[] = {};
@@ -54,10 +55,8 @@ constexpr FeatureDescriptor kFeatureCatalog[] = {
     {"claude_bridge", "Claude Code Questions", ENABLE_CLAUDE_BRIDGE != 0, kRequiresClaudeBridgeAll,
      sizeof(kRequiresClaudeBridgeAll) / sizeof(kRequiresClaudeBridgeAll[0]), nullptr, 0},
     {"background_server", "Background Server", ENABLE_BACKGROUND_SERVER != 0, nullptr, 0, nullptr, 0},
-    {"background_server_on_charge", "Background Server On Charge", ENABLE_BACKGROUND_SERVER_ON_CHARGE != 0, nullptr, 0,
-     nullptr, 0},
-    {"background_server_always", "Background Server Always", ENABLE_BACKGROUND_SERVER_ALWAYS != 0, nullptr, 0, nullptr,
-     0},
+    {"smart_network", "Smart Network Sessions", ENABLE_SMART_NETWORK != 0, kRequiresSmartNetworkAll,
+     sizeof(kRequiresSmartNetworkAll) / sizeof(kRequiresSmartNetworkAll[0]), nullptr, 0},
     {"opds", "BookLore Support", ENABLE_OPDS != 0, kRequiresOpdsAll,
      sizeof(kRequiresOpdsAll) / sizeof(kRequiresOpdsAll[0]), nullptr, 0},
     {"books_tab_ui", "Books Tab UI", ENABLE_BOOKS_TAB_UI != 0, kRequiresBooksTabUiAll,

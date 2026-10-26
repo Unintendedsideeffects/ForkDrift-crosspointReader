@@ -61,6 +61,14 @@ class CrossPointState {
   void setPendingPageTurn(int8_t pageTurn);
   int8_t takePendingPageTurn();
 
+  // POST /api/transfer-mode: the app asks to move onto File Transfer before a
+  // heavy upload (leaving Home frees its carousel cache). Set by the HTTP task,
+  // drained by the main loop.
+  std::atomic<bool> pendingFileTransfer{false};
+  // True while the File Transfer screen owns the network, so the endpoint can
+  // answer "ready" instead of restarting the screen that is serving it.
+  std::atomic<bool> fileTransferScreenActive{false};
+
   std::atomic<bool> hasPendingAlert{false};
   std::atomic<bool> pendingAlertGoHomeOnBack{false};
   char pendingAlertTitle[64] = {};

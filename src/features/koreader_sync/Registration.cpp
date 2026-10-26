@@ -2,18 +2,22 @@
 
 #include <FeatureFlags.h>
 #include <GfxRenderer.h>
+#include <HeapGuard.h>
 #include <HttpHeader.h>
 #include <Logging.h>
 
+#include <atomic>
 #include <cstring>
 #include <string>
 
 #include "KOReaderCredentialStore.h"
+#include "KOReaderPendingProgress.h"
 #include "activities/settings/KOReaderSettingsActivity.h"
 #include "core/features/FeatureCatalog.h"
 #include "core/registries/LifecycleRegistry.h"
 #include "core/registries/SettingsActionRegistry.h"
 #include "core/registries/SyncServiceRegistry.h"
+#include "network/background/BackgroundWifiService.h"
 
 namespace features::koreader_sync {
 namespace {
@@ -33,6 +37,56 @@ void onSettingsLoaded(GfxRenderer& renderer) {
 }
 
 bool hasCredentials() { return KOREADER_STORE.hasCredentials(); }
+
+// Progress queued at book close goes out with the next network session, before
+// the web server takes its heap. On bgwifi the push runs on that task; the USB
+// server is driven from the main loop, so there it gets a short-lived task and
+// holds the server down until the push finishes (or the cap passes).
+constexpr uint32_t PUSH_TASK_STACK = 4096;  // KOReaderSyncActivity's sync task completes TLS on 4 KB
+constexpr uint32_t PUSH_TASK_OVERHEAD = 1024;
+constexpr uint32_t PUSH_WAIT_CAP_MS = 15000;
+std::atomic<bool> pushTaskRunning{false};
+unsigned long pushDeferDeadlineMs = 0;
+
+void pushTask(void*) {
+  kosync_pending::pushAll();
+  pushTaskRunning = false;
+  vTaskDelete(nullptr);
+}
+
+void onBackgroundNetworkReady() {
+  if (pushTaskRunning || !KOREADER_STORE.hasCredentials() || !kosync_pending::hasPending()) {
+    return;
+  }
+  if (BG_WIFI.isRunning()) {
+    LOG_INF("KOSync", "Network ready; pushing queued progress before server startup");
+    kosync_pending::pushAll();
+    return;
+  }
+  if (!heapguard::canAllocate(PUSH_TASK_STACK + PUSH_TASK_OVERHEAD)) {
+    LOG_INF("KOSync", "Deferring progress push: no room for the task stack (largest=%zu)", heapguard::largestBlock());
+    return;
+  }
+  pushTaskRunning = true;
+  if (xTaskCreate(&pushTask, "KOSyncPush", PUSH_TASK_STACK, nullptr, 1, nullptr) != pdPASS) {
+    pushTaskRunning = false;
+    LOG_ERR("KOSync", "Failed to create progress push task");
+    return;
+  }
+  pushDeferDeadlineMs = millis() + PUSH_WAIT_CAP_MS;
+}
+
+bool backgroundStartupDeferred() {
+  if (!pushTaskRunning) {
+    return false;
+  }
+  if (static_cast<int32_t>(millis() - pushDeferDeadlineMs) >= 0) {
+    LOG_ERR("KOSync", "Progress push still running past %u ms; starting server anyway",
+            static_cast<unsigned>(PUSH_WAIT_CAP_MS));
+    return false;
+  }
+  return true;
+}
 
 void getUsername(char* outBuf, size_t bufSize) { copyToBuffer(KOREADER_STORE.getUsername(), outBuf, bufSize); }
 
@@ -158,6 +212,8 @@ void registerFeature() {
 #if ENABLE_INTEGRATIONS && ENABLE_KOREADER_SYNC
   core::LifecycleEntry lifecycleEntry{};
   lifecycleEntry.onSettingsLoaded = onSettingsLoaded;
+  lifecycleEntry.onBackgroundNetworkReady = onBackgroundNetworkReady;
+  lifecycleEntry.backgroundStartupDeferred = backgroundStartupDeferred;
   core::LifecycleRegistry::add(lifecycleEntry);
 
   core::KoreaderServiceApi api{};

@@ -2883,23 +2883,13 @@
                   <div class="card-toggle"><span class="toggle-box"></span></div>
                 </label>
                 <div class="dep-children">
-                  <label class="skill-card dep-child" data-feature="background_server_on_charge" data-node-id="background_server_on_charge">
-                    <input type="checkbox" id="background_server_on_charge" data-feature="background_server_on_charge" />
+                  <label class="skill-card dep-child" data-feature="smart_network" data-node-id="smart_network">
+                    <input type="checkbox" id="smart_network" data-feature="smart_network" />
                     <div class="card-icon"><span>&#x26A1;</span></div>
                     <div class="card-body">
-                      <div class="card-name">Auto-start: On Charge</div>
+                      <div class="card-name">Smart Network Sessions</div>
                       <div class="card-size"></div>
-                      <div class="card-desc">Start the Background Server automatically when USB power is connected</div>
-                    </div>
-                    <div class="card-toggle"><span class="toggle-box"></span></div>
-                  </label>
-                  <label class="skill-card dep-child" data-feature="background_server_always" data-node-id="background_server_always">
-                    <input type="checkbox" id="background_server_always" data-feature="background_server_always" />
-                    <div class="card-icon"><span>&#x221E;</span></div>
-                    <div class="card-body">
-                      <div class="card-name">Auto-start: Always</div>
-                      <div class="card-size"></div>
-                      <div class="card-desc">Auto-connect to WiFi on wake even when not charging</div>
+                      <div class="card-desc">WiFi comes up only when a book is closed or USB is plugged in, syncs and serves files, then turns off</div>
                     </div>
                     <div class="card-toggle"><span class="toggle-box"></span></div>
                   </label>
@@ -3704,7 +3694,7 @@
       const HUB_FEATURES = {
         reader_hub: ["markdown", "xtc_support", "epub_support", "book_images", "hyphenation", "todo_planner", "notes", "anki_support", "dictionary_lookup", "text_selection", "annotations", "per_book_settings", "reading_stats", "focus_reading", "guide_dots"],
         interface_hub: ["opendyslexic_fonts", "notosans_fonts", "bookerly_fonts", "lexenddeca_fonts", "bitter_fonts", "chareink_fonts", "home_media_picker", "lyra_theme", "visual_cover_picker", "image_sleep", "web_wallpaper_plugin", "pokemon_wallpaper_plugin", "pokemon_party", "dark_mode", "user_fonts", "minimal_theme"],
-        network_hub: ["background_server", "background_server_on_charge", "background_server_always", "terminus_sleep", "opds", "books_tab_ui", "web_wifi_setup", "ble_wifi_provisioning", "ota_updates", "wifi_clock", "roman_clock_sleep", "haiku_clock_sleep", "remote_control", "remote_keyboard_input", "integrations", "koreader_sync", "calibre_sync"],
+        network_hub: ["background_server", "smart_network", "terminus_sleep", "opds", "books_tab_ui", "web_wifi_setup", "ble_wifi_provisioning", "ota_updates", "wifi_clock", "roman_clock_sleep", "haiku_clock_sleep", "remote_control", "remote_keyboard_input", "integrations", "koreader_sync", "calibre_sync"],
       };
 
       const NOTE_FEATURES = {};
@@ -5201,8 +5191,7 @@
           user_fonts:                      'folder-open',
           // Network
           background_server:               'server',
-          background_server_on_charge:     'battery-charging',
-          background_server_always:        'infinity',
+          smart_network:                   'battery-charging',
           web_wifi_setup:                  'wifi',
           ble_wifi_provisioning:           'bluetooth',
           ota_updates:                     'cloud-download',
@@ -5757,9 +5746,7 @@
 
         function getSettingDefault(setting, active) {
           if (setting.key === 'backgroundServerMode') {
-            return active.background_server_always ? 2
-              : active.background_server_on_charge ? 1
-              : 0;
+            return active.smart_network ? 1 : 0;
           }
           return DEFAULTS[setting.key];
         }

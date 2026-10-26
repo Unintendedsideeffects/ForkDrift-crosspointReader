@@ -57,8 +57,6 @@ constexpr size_t toIndex(const Capability capability) { return static_cast<size_
 constexpr std::array<const char*, toIndex(Capability::Count)> kCapabilityFeatureKeys = {{
     "anki_support",
     nullptr,
-    "background_server_always",
-    nullptr,
     "ble_wifi_provisioning",
     "bookmarks",
     "calibre_sync",
@@ -112,11 +110,7 @@ bool FeatureModules::isEnabled(const char* featureKey) { return FeatureCatalog::
 
 bool FeatureModules::hasCapability(const Capability capability) {
   if (capability == Capability::BackgroundServer) {
-    return isEnabled("background_server") || hasCapability(Capability::BackgroundServerOnCharge);
-  }
-
-  if (capability == Capability::BackgroundServerOnCharge) {
-    return isEnabled("background_server_on_charge") || hasCapability(Capability::BackgroundServerAlways);
+    return isEnabled("background_server");
   }
 
   if (capability == Capability::RemoteOpenBook || capability == Capability::RemotePageTurn) {

@@ -116,8 +116,7 @@ void BackgroundWifiCoordinator::applyReconcileDecision(const background_server::
 }
 
 void BackgroundWifiCoordinator::requestSession(const char* reason) {
-  if (!SETTINGS.smartNetworkEnabled() || !CrossPointSettings::supportsBatterySessions() ||
-      !core::FeatureModules::hasCapability(core::Capability::BackgroundServer)) {
+  if (!SETTINGS.smartNetworkEnabled() || !core::FeatureModules::hasCapability(core::Capability::BackgroundServer)) {
     return;
   }
   if (!sessionRequested_) {

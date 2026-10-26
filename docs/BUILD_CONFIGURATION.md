@@ -280,24 +280,18 @@ Shared runtime hooks required by remote sync integrations.
 **Size Impact:** ~4KB
 **Default:** Enabled
 
-Keeps the WiFi file management server running in the background while reading.
+Runs the WiFi file management server outside the File Transfer screen. The radio is always off while a book is open: an EPUB load needs the ~43 KB the radio and server hold.
 
-**What's included when enabled:**
-- Background web server continues running during reading
-- File uploads possible while reading a book
-- WiFi stays connected in reading mode (if USB plugged in)
+**Sub-feature — Smart Network Sessions (`ENABLE_SMART_NETWORK`, default on):** adds the *Background Server: Off / Smart* setting. With Smart, WiFi comes up only for a session:
 
-**Sub-features:**
+- **Book closed:** connect, run due jobs (Terminus, library shelf, clock sync), serve files, then turn the radio off after 2 minutes with no request or upload.
+- **USB plugged in:** the server stays up while powered and no book is open.
 
-- **On Charge (`ENABLE_BACKGROUND_SERVER_ON_CHARGE`):** Automatically starts the background server whenever USB power is connected, even if it was manually stopped, and keeps it running until USB power is removed or connectivity fails.
-- **Always On (`ENABLE_BACKGROUND_SERVER_ALWAYS`):** Auto-connects to WiFi on wake even when not charging. This ensures the server is always reachable but increases battery drain during active use.
+There is no resident radio and no connect at boot. Requires `background_server`.
 
 **When disabled:**
-- Web server only runs in Home/Library views
-- Reading automatically stops the web server
+- The server runs only on the File Transfer screen
 - Minimal power/memory impact
-
-**Use case:** Disable for slightly lower memory usage if you never upload files while reading. Enable "Always On" if you want seamless remote access without needing to plug in.
 
 #### Tailscale subnet-router access
 

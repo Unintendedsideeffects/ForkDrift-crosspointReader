@@ -167,26 +167,15 @@ features:
     conflicts: []
     recommends: []
 
-  background_server_on_charge:
-    macro: ENABLE_BACKGROUND_SERVER_ON_CHARGE
-    label: Background Server On Charge
-    description: Start server automatically when USB power is connected
+  smart_network:
+    macro: ENABLE_SMART_NETWORK
+    label: Smart Network Sessions
+    description: Bring WiFi up only for short sessions (book closed, USB plugged in) to sync and serve files, then turn the radio off
     estimated_size_kib: 0
     implemented: true
     stable: true
-    requires_all: []
-    requires_any: []
-    conflicts: []
-    recommends: []
-
-  background_server_always:
-    macro: ENABLE_BACKGROUND_SERVER_ALWAYS
-    label: Background Server Always
-    description: Auto-connect to WiFi on wake even when not charging
-    estimated_size_kib: 0
-    implemented: true
-    stable: true
-    requires_all: []
+    requires_all:
+      - background_server
     requires_any: []
     conflicts: []
     recommends: []
@@ -204,7 +193,7 @@ features:
     requires_any: []
     conflicts: []
     recommends:
-      - background_server_always
+      - smart_network
 
   home_media_picker:
     macro: ENABLE_HOME_MEDIA_PICKER
@@ -559,7 +548,7 @@ features:
     requires_any: []
     conflicts: []
     recommends:
-      - background_server_always
+      - smart_network
 
   roman_clock_sleep:
     macro: ENABLE_ROMAN_CLOCK_SLEEP
@@ -704,7 +693,7 @@ profiles:
       flow_theme: false
       ota_updates: true
       background_server: true
-      background_server_on_charge: true
+      smart_network: true
       terminus_sleep: true
       web_wifi_setup: true
       remote_control: true
@@ -747,8 +736,7 @@ profiles:
       text_selection: true
       annotations: true
       background_server: true
-      background_server_on_charge: true
-      background_server_always: true
+      smart_network: true
       terminus_sleep: true
       home_media_picker: true
       web_wallpaper_plugin: true

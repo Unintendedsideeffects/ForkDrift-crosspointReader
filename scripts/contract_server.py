@@ -35,6 +35,7 @@ Firmware endpoints implemented:
     POST /api/wifi/connect     (JSON: {ssid, password})
     POST /api/wifi/forget      (JSON: {ssid})
     POST /api/open-book        (JSON: {path})
+    POST /api/transfer-mode
     POST /api/remote/button    (JSON: {button})
     POST /api/screenshot
     POST /api/ota/check
@@ -76,6 +77,7 @@ def _default_status():
         "freeHeap": 100000,
         "uptime": 1000,
         "openBook": "",
+        "fileTransfer": False,
         "otaSelectedBundle": "",
         "otaInstalledBundle": "",
         "otaInstalledFeatures": "",
@@ -153,6 +155,7 @@ def _default_mutations():
         "wifiConnects": [],        # list[[ssid, password]]
         "wifiForgets": [],         # list[str]
         "openBookRequests": [],    # list[str]
+        "transferModeRequests": [],# list[true]
         "remoteButtonRequests": [],# list[str]
         "screenshotRequests": [],  # list[true]
         "remoteKeyboardClaims": [],# list[str]
@@ -479,6 +482,14 @@ class ContractHandler(BaseHTTPRequestHandler):
                 _mutations["openBookRequests"].append(path)
                 _state["status"]["openBook"] = path
                 self._json_response({"status": "opening"}, 202)
+
+            elif base == "/api/transfer-mode":
+                _mutations["transferModeRequests"].append(True)
+                if _state["status"].get("fileTransfer"):
+                    self._json_response({"status": "ready"}, 200)
+                else:
+                    _state["status"]["fileTransfer"] = True
+                    self._json_response({"status": "switching"}, 202)
 
             elif base == "/api/remote/button":
                 body = self._parse_json(raw)

@@ -392,9 +392,7 @@ class CrossPointSettings {
   uint8_t fadingFix = 0;
   // Use book's embedded CSS styles for EPUB rendering
   uint8_t embeddedStyle = 1;
-  uint8_t backgroundServerMode = (ENABLE_BACKGROUND_SERVER_ON_CHARGE || ENABLE_BACKGROUND_SERVER_ALWAYS)
-                                     ? BACKGROUND_SERVER_SMART
-                                     : BACKGROUND_SERVER_OFF;
+  uint8_t backgroundServerMode = ENABLE_SMART_NETWORK ? BACKGROUND_SERVER_SMART : BACKGROUND_SERVER_OFF;
   // Time settings
   uint8_t timeMode = TIME_MODE_UTC;
   // Timezone offset index: 0 = UTC-12, 12 = UTC+0, 26 = UTC+14
@@ -466,13 +464,7 @@ class CrossPointSettings {
   static CrossPointSettings& getInstance() { return instance; }
   static bool resetToDefaults();
 
-  static constexpr bool supportsBackgroundServer() {
-    return ENABLE_BACKGROUND_SERVER_ON_CHARGE != 0 || ENABLE_BACKGROUND_SERVER_ALWAYS != 0;
-  }
-
-  // Battery (book-close) sessions run on bgwifi, which the Always feature compiles in.
-  // A build with only On Charge gets Smart = USB sessions only.
-  static constexpr bool supportsBatterySessions() { return ENABLE_BACKGROUND_SERVER_ALWAYS != 0; }
+  static constexpr bool supportsBackgroundServer() { return ENABLE_SMART_NETWORK != 0; }
 
   bool isGlobalStatusBarEnabled() const { return ENABLE_GLOBAL_STATUS_BAR != 0; }
 

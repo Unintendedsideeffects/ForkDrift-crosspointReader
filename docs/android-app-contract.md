@@ -596,6 +596,21 @@ Success response:
 **Current status:** ✅ Implemented. Returns HTTP `202` on success, `400` for
 invalid JSON or path, and `404` when the file does not exist.
 
+### POST /api/transfer-mode
+
+Call before a heavy upload (several books, or anything large). Leaving Home
+frees the cover-carousel cache the upload buffers need.
+
+- `202 {"status":"switching"}`: the device moves to File Transfer. The current
+  connection drops for a second or two while File Transfer starts its own server
+  on the same network. Poll `GET /api/status` until `fileTransfer` is `true`.
+- `200 {"status":"ready"}`: already on File Transfer.
+
+`/api/status` carries `fileTransfer` (boolean); it is absent on older firmware,
+which has no endpoint either (expect `404`), so upload without switching.
+
+**Current status:** ✅ Implemented.
+
 ### POST /api/remote/button
 
 Android sends:

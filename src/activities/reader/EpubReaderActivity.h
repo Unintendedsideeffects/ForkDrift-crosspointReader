@@ -148,6 +148,10 @@ class EpubReaderActivity final : public Activity {
 
   int lastSavedSpineIndex = -1;
   int lastSavedPage = -1;
+  // Set once a page other than the first one rendered this visit is saved. Only
+  // then does closing the book queue a KOSync push: a book opened and closed
+  // unread must not overwrite progress made on another device.
+  bool positionMovedThisVisit = false;
 #if ENABLE_READING_STATS
   bool pendingReadFolderMove = false;
 
@@ -169,6 +173,7 @@ class EpubReaderActivity final : public Activity {
   void renderStatusBar() const;
   void silentIndexNextChapterIfNeeded(uint16_t viewportWidth, uint16_t viewportHeight);
   bool saveProgress(int spineIndex, int currentPage, int pageCount);
+  void persistRenderedPosition();
   void rememberCurrentContentOffset();
   bool persistOrientationSelection(uint8_t orientation);
   void reclaimAfterIndexPressure();
@@ -193,6 +198,8 @@ class EpubReaderActivity final : public Activity {
   // Returns true if sync acted (launched, or surfaced a save error); false if it was a no-op
   // because no KOReader credentials are stored.
   bool launchKOReaderSync();
+  CrossPointPosition currentSyncPosition() const;
+  void queueKOReaderPushOnClose();
   void applyOrientation(uint8_t orientation);
   void setAutoPageTurnIntervalSeconds(uint16_t seconds);
   uint16_t getAutoPageTurnIntervalSeconds() const;

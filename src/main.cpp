@@ -1236,6 +1236,14 @@ void loop() {
     return;
   }
 
+  // POST /api/transfer-mode. A reader never sees one (its radio is off); the guard
+  // keeps a late request from closing a book that opened since.
+  if (APP_STATE.pendingFileTransfer.exchange(false) && !APP_STATE.fileTransferScreenActive &&
+      !activityManager.isReaderActivity()) {
+    activityManager.goToFileTransferOnCurrentNetwork();
+    return;
+  }
+
   // Remote open-book: USB or HTTP set pendingOpenPath; drain it here on the main loop.
   if (std::string path = APP_STATE.takePendingOpenPath(); !path.empty()) {
     activityManager.goToReader(std::move(path));

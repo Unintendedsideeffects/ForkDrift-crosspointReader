@@ -20,8 +20,6 @@ namespace core {
 enum class Capability {
   AnkiSupport,
   BackgroundServer,
-  BackgroundServerAlways,
-  BackgroundServerOnCharge,
   BleWifiProvisioning,
   Bookmarks,
   CalibreSync,

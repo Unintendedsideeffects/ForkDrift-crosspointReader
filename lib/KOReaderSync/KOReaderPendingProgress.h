@@ -1,0 +1,84 @@
+#pragma once
+
+#include <cstddef>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include "KOReaderSyncClient.h"
+
+/**
+ * Reading position recorded when a book closes, pushed to the KOSync server by
+ * the next network session. The reader never holds the radio, so the push
+ * cannot happen at close time; the record waits on SD in between.
+ */
+struct KOReaderPendingProgress {
+  std::string document;  // KOSync document hash (filename or partial-MD5, per match method)
+  std::string xpath;     // KOReader-style position
+  float percentage = 0.f;
+};
+
+namespace kosync_pending {
+
+// One record per book; a reader rarely has more than a few unsynced books.
+constexpr size_t kMaxRecords = 8;
+
+// Newest position for a document replaces the older one; past the cap the
+// oldest record goes. Records are kept oldest-first.
+inline void upsert(std::vector<KOReaderPendingProgress>& records, KOReaderPendingProgress record) {
+  for (auto it = records.begin(); it != records.end(); ++it) {
+    if (it->document == record.document) {
+      records.erase(it);
+      break;
+    }
+  }
+  records.push_back(std::move(record));
+  while (records.size() > kMaxRecords) {
+    records.erase(records.begin());
+  }
+}
+
+// Drops `pushed` once the server has it, unless the book was closed again at a
+// different position while the push was in flight (that newer record stays).
+inline void removePushed(std::vector<KOReaderPendingProgress>& records, const KOReaderPendingProgress& pushed) {
+  for (auto it = records.begin(); it != records.end(); ++it) {
+    if (it->document == pushed.document && it->xpath == pushed.xpath) {
+      records.erase(it);
+      return;
+    }
+  }
+}
+
+enum class PushOutcome {
+  Pushed,       // server has it: remove the record
+  Rejected,     // server refused this record for good (4xx): remove it, try the next
+  KeepTryNext,  // transient for this record (5xx): keep it, try the next
+  KeepStop,     // nothing else will succeed this session (auth, network, heap): keep all, stop
+};
+
+inline PushOutcome classifyPush(const KOReaderSyncClient::Error error, const int httpCode) {
+  switch (error) {
+    case KOReaderSyncClient::OK:
+      return PushOutcome::Pushed;
+    case KOReaderSyncClient::SERVER_ERROR:
+      return (httpCode >= 400 && httpCode < 500) ? PushOutcome::Rejected : PushOutcome::KeepTryNext;
+    case KOReaderSyncClient::NO_CREDENTIALS:
+    case KOReaderSyncClient::NETWORK_ERROR:
+    case KOReaderSyncClient::AUTH_FAILED:
+    case KOReaderSyncClient::LOW_MEMORY:
+      return PushOutcome::KeepStop;
+    default:
+      return PushOutcome::KeepTryNext;
+  }
+}
+
+// SD queue (/.crosspoint/kosync_pending.json). All three are safe to call from
+// different tasks: the reader queues on the main loop while a session pushes
+// on its own task.
+bool queue(KOReaderPendingProgress record);
+bool hasPending();
+// Pushes every queued record over the current STA connection. Blocking; run it
+// on a network task, never the main loop. Returns how many the server took.
+size_t pushAll();
+
+}  // namespace kosync_pending

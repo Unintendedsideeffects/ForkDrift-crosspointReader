@@ -300,6 +300,14 @@ def run_checks(base_url: str):
     expect(open_book.status == 202, f"/api/open-book should return 202, got {open_book.status}")
     expect(open_book.json() == {"status": "opening"}, "/api/open-book should return opening status")
 
+    switching = post_json(base_url, "/api/transfer-mode", {})
+    expect(switching.status == 202, f"/api/transfer-mode should return 202 off File Transfer, got {switching.status}")
+    expect(switching.json() == {"status": "switching"}, "/api/transfer-mode should return switching status")
+    expect(get_json(base_url, "/api/status").get("fileTransfer") is True, "/api/status should report fileTransfer")
+    ready = post_json(base_url, "/api/transfer-mode", {})
+    expect(ready.status == 200, f"/api/transfer-mode should return 200 on File Transfer, got {ready.status}")
+    expect(ready.json() == {"status": "ready"}, "/api/transfer-mode should return ready status")
+
     remote_button = post_json(base_url, "/api/remote/button", {"button": "page_forward"})
     expect(remote_button.status == 202, f"/api/remote/button should return 202, got {remote_button.status}")
     expect(remote_button.json() == {"status": "ok"}, "/api/remote/button should return ok status")

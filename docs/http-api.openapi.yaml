@@ -1653,6 +1653,29 @@ paths:
           $ref: '#/components/responses/BadRequestText'
         '404':
           $ref: '#/components/responses/NotFoundText'
+  /api/transfer-mode:
+    post:
+      tags: [control]
+      operationId: enterTransferMode
+      summary: Switch the device to the File Transfer screen before a heavy upload
+      description: >-
+        Leaving Home frees its cover-carousel cache for upload buffers. On 202 the
+        serving connection closes within a second or two while File Transfer starts
+        its own server on the same network; poll /api/status until fileTransfer is
+        true. Ignored while a book is open (the radio is off then anyway).
+      responses:
+        '200':
+          description: Already on File Transfer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransferModeResponse'
+        '202':
+          description: Switching; the server restarts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransferModeResponse'
   /api/remote/button:
     post:
       tags: [control]
@@ -2030,6 +2053,9 @@ components:
           type: integer
         openBook:
           type: string
+        fileTransfer:
+          type: boolean
+          description: True while the File Transfer screen owns the server. Absent on older firmware.
         otaSelectedBundle:
           type: string
         otaInstalledBundle:
@@ -2496,6 +2522,13 @@ components:
         status:
           type: string
           enum: [opening]
+    TransferModeResponse:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ready, switching]
     OkStatusResponse:
       type: object
       required: [status]

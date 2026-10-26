@@ -32,6 +32,7 @@ void CrossPointWebServer::handleStatus() const {
   doc["freeHeap"] = ESP.getFreeHeap();
   doc["uptime"] = millis() / 1000;
   doc["openBook"] = APP_STATE.openEpubPath.c_str();
+  doc["fileTransfer"] = APP_STATE.fileTransferScreenActive.load();
   doc["otaSelectedBundle"] = SETTINGS.selectedOtaBundle;
   doc["otaInstalledBundle"] = SETTINGS.installedOtaBundle;
   doc["otaInstalledFeatures"] = SETTINGS.installedOtaFeatureFlags[0] != '\0' ? SETTINGS.installedOtaFeatureFlags
@@ -40,6 +41,18 @@ void CrossPointWebServer::handleStatus() const {
   String json;
   serializeJson(doc, json);
   server->send(200, "application/json", json);
+}
+
+void CrossPointWebServer::handleTransferMode() const {
+  requestCount++;
+  if (APP_STATE.fileTransferScreenActive) {
+    server->send(200, "application/json", "{\"status\":\"ready\"}");
+    return;
+  }
+  // The main loop switches screens after this reply is out; this server stops
+  // and File Transfer starts its own on the same network a moment later.
+  APP_STATE.pendingFileTransfer = true;
+  server->send(202, "application/json", "{\"status\":\"switching\"}");
 }
 
 void CrossPointWebServer::handlePlugins() const {

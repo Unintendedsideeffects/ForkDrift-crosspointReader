@@ -28,6 +28,9 @@ enum class WebServerActivityState {
 class CrossPointWebServerActivity final : public Activity {
   WebServerActivityState state = WebServerActivityState::MODE_SELECTION;
   std::string returnBookPath;
+  // Entered from POST /api/transfer-mode: skip the mode prompt and serve on the
+  // network the session already joined.
+  bool joinCurrentNetwork = false;
 
   // Network mode
   NetworkMode networkMode = NetworkMode::JOIN_NETWORK;
@@ -71,8 +74,10 @@ class CrossPointWebServerActivity final : public Activity {
 
  public:
   explicit CrossPointWebServerActivity(GfxRenderer& renderer, MappedInputManager& mappedInput,
-                                       std::string returnBookPath = {})
-      : Activity("CrossPointWebServer", renderer, mappedInput), returnBookPath(std::move(returnBookPath)) {}
+                                       std::string returnBookPath = {}, bool joinCurrentNetwork = false)
+      : Activity("CrossPointWebServer", renderer, mappedInput),
+        returnBookPath(std::move(returnBookPath)),
+        joinCurrentNetwork(joinCurrentNetwork) {}
   void onEnter() override;
   void onExit() override;
   void loop() override;

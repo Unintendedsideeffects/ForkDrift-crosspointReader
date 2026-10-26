@@ -144,6 +144,7 @@ class CrossPointWebServer {
   void handleJszip() const;
   void handleNotFound() const;
   void handleStatus() const;
+  void handleTransferMode() const;
   void handlePlugins() const;
   void handleTodoEntry();
   void handleTodoTodayGet() const;

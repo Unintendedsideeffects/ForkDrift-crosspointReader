@@ -8,19 +8,7 @@ bool FeatureModules::isEnabled(const char*) { return false; }
 bool FeatureModules::hasCapability(const Capability capability) {
   switch (capability) {
     case Capability::BackgroundServer:
-#if ENABLE_BACKGROUND_SERVER || ENABLE_BACKGROUND_SERVER_ON_CHARGE || ENABLE_BACKGROUND_SERVER_ALWAYS
-      return true;
-#else
-      return false;
-#endif
-    case Capability::BackgroundServerAlways:
-#if ENABLE_BACKGROUND_SERVER_ALWAYS
-      return true;
-#else
-      return false;
-#endif
-    case Capability::BackgroundServerOnCharge:
-#if ENABLE_BACKGROUND_SERVER_ON_CHARGE || ENABLE_BACKGROUND_SERVER_ALWAYS
+#if ENABLE_BACKGROUND_SERVER
       return true;
 #else
       return false;
