@@ -54,6 +54,10 @@ TEST_CASE("incomplete body and invalid XML are distinct from fetch protocol erro
   CHECK(classify({.httpStatus = 200, .writeOk = false}) == Reason::IncompleteBody);
   CHECK(classify({.httpStatus = 200, .overflowed = true}) == Reason::IncompleteBody);
   CHECK(classify({.httpStatus = 200, .expectedBody = 100, .receivedBody = 40}) == Reason::IncompleteBody);
+  // Chunked reply cut by a stalled TLS read: no Content-Length, perform() said OK
+  // (Grimmory OPDS over the Tailscale funnel, 2026-10-27 — showed "Failed to parse feed").
+  CHECK(classify({.httpStatus = 200, .receivedBody = 9000, .bodyComplete = false}) == Reason::IncompleteBody);
+  CHECK(classify({.httpStatus = 200, .receivedBody = 9000, .bodyComplete = true}) == Reason::Ok);
   CHECK(classifyParse(true, false, 0) == Reason::InvalidXml);
   CHECK(classifyParse(false, true, 0) == Reason::IncompleteBody);
   CHECK(classifyParse(false, true, 3) == Reason::Ok);

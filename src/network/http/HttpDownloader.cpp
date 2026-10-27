@@ -385,7 +385,10 @@ http_fetch::Result espFetch(const std::string& url, FetchContext& ctx, const std
 
   const esp_err_t err = performWithRedirects(client, ctx.redirect);
   const int status = esp_http_client_get_status_code(client);
+  const bool bodyComplete = esp_http_client_is_complete_data_received(client);
   esp_http_client_cleanup(client);
+  LOG_DBG("HTTP", "Body: %u bytes (Content-Length %u), complete=%d, err=0x%x", static_cast<unsigned>(ctx.receivedBody),
+          static_cast<unsigned>(ctx.expectedBody), bodyComplete ? 1 : 0, static_cast<unsigned>(err));
 
   http_fetch::Result result;
   result.httpStatus = status;
@@ -399,6 +402,7 @@ http_fetch::Result espFetch(const std::string& url, FetchContext& ctx, const std
       .aborted = ctx.aborted,
       .expectedBody = ctx.expectedBody,
       .receivedBody = ctx.receivedBody,
+      .bodyComplete = bodyComplete,
       .freeHeap = ESP.getFreeHeap(),
       .minHeapForTls = kMinHeapForTls,
   });

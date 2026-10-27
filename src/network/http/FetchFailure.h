@@ -36,6 +36,10 @@ struct ClassifyInput {
   bool overflowed = false;
   size_t expectedBody = 0;
   size_t receivedBody = 0;
+  // esp_http_client_perform returns ESP_OK when a read stalls mid-body (it treats
+  // the error as end of stream). For a chunked reply there is no Content-Length to
+  // compare against, so only the client's own completeness flag catches the cut.
+  bool bodyComplete = true;
   uint32_t freeHeap = 0;
   uint32_t minHeapForTls = 38000;
 };
@@ -136,6 +140,9 @@ constexpr Reason classify(const ClassifyInput& input) {
     return Reason::IncompleteBody;
   }
   if (input.expectedBody > 0 && input.receivedBody < input.expectedBody) {
+    return Reason::IncompleteBody;
+  }
+  if (!input.bodyComplete) {
     return Reason::IncompleteBody;
   }
   return Reason::Ok;

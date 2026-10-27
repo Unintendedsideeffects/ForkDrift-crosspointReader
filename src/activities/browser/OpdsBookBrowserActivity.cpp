@@ -49,13 +49,14 @@ StrId messageForFetchReason(const http_fetch::Reason reason) {
     case http_fetch::Reason::HttpStatus:
     case http_fetch::Reason::Aborted:
     case http_fetch::Reason::Unknown:
+    // The server stopped sending part-way: nothing was wrong with what arrived.
+    case http_fetch::Reason::IncompleteBody:
       return StrId::STR_FETCH_FEED_FAILED;
     case http_fetch::Reason::LowMemory:
     case http_fetch::Reason::AllocationFailure:
       return StrId::STR_MEMORY_ERROR;
     case http_fetch::Reason::Authentication:
       return StrId::STR_OPDS_AUTH_REQUIRED;
-    case http_fetch::Reason::IncompleteBody:
     case http_fetch::Reason::InvalidXml:
       return StrId::STR_PARSE_FEED_FAILED;
   }

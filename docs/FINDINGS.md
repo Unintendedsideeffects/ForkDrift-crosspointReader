@@ -2252,3 +2252,11 @@ max single-fragment word length (unchanged: 200 bytes, both before and after).
 - **Open — 401 reported as "Network error"**: `esp_http_client` turns a Basic-auth 401 into a redirect error (`max_redirection_count`), so `updateProgress` returns NETWORK_ERROR instead of AUTH_FAILED. The push policy treats both as keep-and-stop, so behaviour is right; only the message is wrong.
 - **Status**: transport verified (HTTP PUT reaches Grimmory in ~200 ms, server starts right after); Grimmory answers **401** — OPDS credentials are not its KOReader sync credentials. Needs the user's Grimmory KOReader username/password to complete.
 
+
+## 2026-10-27T09:30Z — Grimmory OPDS over the Tailscale funnel: "Failed to parse feed" was a stalled HTTPS stream
+- **Found by**: user ("the X4 seems logged in, the loading is just slow"); diagnosed by claude on device
+- **Bug (fixed)**: IDF 4.4 `esp_http_client_perform` returns `ESP_OK` when a read stalls mid-body — it treats the error as end of stream. Grimmory replies chunked (no Content-Length), so a cut feed passed as "Fetch success" and failed in the XML parser. `espFetch` now checks `esp_http_client_is_complete_data_received` (`ClassifyInput::bodyComplete`, host-tested), and the OPDS browser shows "Failed to fetch feed" for an incomplete body instead of "Failed to parse feed".
+- **Measured** (same feed `catalog?page=1&size=50`, same credentials):
+  - funnel HTTPS: root catalog 3.3 KB in 3.9 s; All Books stalls after 8,806 / 8,806 / 4,090 bytes, never resumes (156 s with a temporary 60 s read timeout). Heap min-free 2–5 KB during these fetches.
+  - LAN HTTP `http://192.168.86.25:8085/api/v1/opds`: root in 0.2 s; All Books 93,209 bytes complete in 0.9 s (29 entries shown under the 64 KB parse cap).
+- **Open**: why HTTPS through the funnel stalls on the X4 (variable cut point → not a bad entry; likely TLS receive under heap pressure, cf. the KOSync RSA-verify OOM in the 00:40Z entry). The OPDS entry was left on the funnel URL; LAN HTTP is the working option at home.
