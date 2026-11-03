@@ -27,8 +27,10 @@ bootstrapping from compile-time feature wiring.
 - `src/core/CoreBootstrap.h/.cpp`
   - Initializes and validates the feature system from core setup.
   - Stores initialization status for future startup policies.
+- `config/features.yaml`
+  - Authoritative manifest for compile-time feature flags, `FeatureCatalog` metadata, and build profiles.
 - `include/FeatureFlags.h`
-  - Compile-time feature toggles (`ENABLE_*` macros).
+  - Generated compile-time feature toggles (`ENABLE_*` macros) emitted by `scripts/generate_feature_artifacts.py`.
   - Used by `FeatureCatalog` descriptors and `#if` guards in Registration units.
 
 ## Startup Integration
@@ -51,9 +53,8 @@ across `main.cpp`.
 
 ## Adding a Feature
 
-1. Add the compile-time flag in `include/FeatureFlags.h`.
-2. Add the descriptor entry in `FeatureCatalog.cpp`.
-3. Add dependency metadata (`requiresAll` / `requiresAny`) if needed.
-4. Add startup behavior to the appropriate `FeatureLifecycle` hook.
-5. Register the feature in `CoreBootstrap.cpp` (`registerFeature()` call).
-6. Update tests in `test/HostTests.cpp`.
+1. Add the feature definition, default, dependencies (`requires_all` / `requires_any`), and catalog order entry in `config/features.yaml` (never hand-edit `include/FeatureFlags.h` or `src/core/features/FeatureCatalog.cpp`).
+2. Run `python3 scripts/generate_feature_artifacts.py` to regenerate `include/FeatureFlags.h`, `src/core/features/FeatureCatalog.cpp`, `docs/configurator/features.generated.js`, and `config/profile-matrix.generated.json`.
+3. Add startup behavior to the appropriate `FeatureLifecycle` hook.
+4. Register the feature in `CoreBootstrap.cpp` (`registerFeature()` call).
+5. Update tests in `test/host/test_feature_catalog.cpp` and run `python3 scripts/check_feature_key_sync.py`.

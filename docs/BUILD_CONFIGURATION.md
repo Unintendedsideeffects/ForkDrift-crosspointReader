@@ -1282,33 +1282,45 @@ build_flags =
 
 ### Adding Your Own Feature Flags
 
+`config/features.yaml` is the single source of truth for compile-time feature flags, `FeatureCatalog` descriptors, build profiles, and configurator metadata. `include/FeatureFlags.h`, `src/core/features/FeatureCatalog.cpp`, `docs/configurator/features.generated.js`, and `config/profile-matrix.generated.json` are **generated artifacts** — never hand-edit them.
+
 To add a new optional feature:
 
-1. Add the flag definition in your code:
-   ```cpp
-   #ifndef ENABLE_MY_FEATURE
-   #define ENABLE_MY_FEATURE 1
-   #endif
+1. Declare the feature in `config/features.yaml` under `features:` (and add its key to `compile.catalog_order` if `in_catalog: true`, plus any compile-time dependency rules under `compile.constraints:`):
+   ```yaml
+   my_feature:
+     macro: ENABLE_MY_FEATURE
+     label: My Feature
+     description: My custom feature
+     estimated_size_kib: 100
+     implemented: true
+     stable: true
+     requires_all: []
+     requires_any: []
+     conflicts: []
+     recommends: []
+     default: 0
+     track_override: false
+     in_catalog: true
+     owner: ""
+     category: ""
+     user_selectable: true
    ```
 
-2. Wrap the feature code:
+2. Update `profiles:` in `config/features.yaml`, `FEATURES=()` in `scripts/test_all_combinations.sh`, and (if exposed in the web configurator) `docs/configurator/index.html`.
+
+3. Regenerate the C++ headers and configurator/profile artifacts, then verify zero drift:
+   ```bash
+   python3 scripts/generate_feature_artifacts.py
+   python3 scripts/check_feature_key_sync.py
+   ```
+
+4. Guard the feature code using the generated macro from `include/FeatureFlags.h`:
    ```cpp
    #if ENABLE_MY_FEATURE
    // Feature implementation
    #endif
    ```
-
-3. Add to `generate_build_config.py`:
-   ```python
-   'my_feature': Feature(
-       name='My Feature',
-       flag='ENABLE_MY_FEATURE',
-       size_kb=100,
-       description='My custom feature'
-   )
-   ```
-
-4. Update profiles as needed
 
 ---
 

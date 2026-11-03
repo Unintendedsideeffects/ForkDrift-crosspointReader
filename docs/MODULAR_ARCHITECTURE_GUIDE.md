@@ -20,7 +20,7 @@ Each feature is independently toggleable:
 ```
 
 **Key principles:**
-- Each `ENABLE_*` flag has a documented default in `include/FeatureFlags.h`
+- `config/features.yaml` is the single source of truth; `include/FeatureFlags.h` and `src/core/features/FeatureCatalog.cpp` are generated from it via `python3 scripts/generate_feature_artifacts.py`
 - Build profiles and `env:default` overrides in `platformio.ini` may differ from header defaults (for example hyphenation is off in `env:default`)
 - Disabling a feature removes it entirely at compile-time (no runtime cost)
 - Features have defined dependencies and conflicts
@@ -28,18 +28,24 @@ Each feature is independently toggleable:
 
 ### 2. Dependency Management
 
-Dependencies are declared in `scripts/generate_build_config.py`:
+Dependencies, defaults, and compile-time constraints are declared in `config/features.yaml` and validated by `scripts/feature_manifest.py`:
 
-```python
-FEATURE_METADATA = {
-    'markdown': FeatureMetadata(
-        implemented=True,       # Is the code actually written?
-        stable=True,           # Is it production-ready?
-        requires=[],           # Must have these features enabled
-        conflicts=[],          # Cannot coexist with these
-        recommends=[]          # Works best with these
-    ),
-}
+```yaml
+features:
+  markdown:
+    macro: ENABLE_MARKDOWN
+    label: Markdown/Obsidian
+    description: Plain Markdown (.md) reader with frontmatter and callout rendering
+    estimated_size_kib: 210
+    implemented: true       # Is the code actually written?
+    stable: true            # Is it production-ready?
+    requires_all: []        # Must have these features enabled
+    requires_any: []        # Must have at least one of these enabled
+    conflicts: []           # Cannot coexist with these
+    recommends: []          # Works best with these
+    default: 1
+    track_override: true
+    in_catalog: true
 ```
 
 The build system validates dependencies before generating configuration.
@@ -209,15 +215,29 @@ This measures actual firmware sizes and detects:
 
 Create your feature code normally, without feature flags initially.
 
-### Step 2: Add Feature Flag
+### Step 2: Declare the Feature in `config/features.yaml`
 
-Add the flag definition in the appropriate header:
+Do not hand-edit `include/FeatureFlags.h` or `src/core/features/FeatureCatalog.cpp` — both are generated from `config/features.yaml`. Add your feature under `features:` (and add its key to `compile.catalog_order` when `in_catalog: true`, plus any `compile.constraints` rules if needed):
 
-```cpp
-// In MyFeature.h or main.cpp
-#ifndef ENABLE_MY_FEATURE
-#define ENABLE_MY_FEATURE 1
-#endif
+```yaml
+  my_feature:
+    macro: ENABLE_MY_FEATURE
+    label: My Feature Name
+    description: Brief description of feature
+    estimated_size_kib: 100
+    implemented: true
+    stable: true
+    requires_all:
+      - other_feature
+    requires_any: []
+    conflicts: []
+    recommends: []
+    default: 0
+    track_override: false
+    in_catalog: true
+    owner: ""
+    category: ""
+    user_selectable: true
 ```
 
 ### Step 3: Guard the Code
@@ -249,47 +269,18 @@ Guard instantiation:
 #endif
 ```
 
-### Step 4: Add to Build System
+### Step 4: Regenerate Feature Artifacts
 
-Update `scripts/generate_build_config.py`:
+Run the artifact generator to update `include/FeatureFlags.h`, `src/core/features/FeatureCatalog.cpp`, `docs/configurator/features.generated.js`, and `config/profile-matrix.generated.json`:
 
-```python
-FEATURES = {
-    # ... existing features ...
-    'my_feature': Feature(
-        name='My Feature Name',
-        flag='ENABLE_MY_FEATURE',
-        size_kb=100,  # Estimate, then measure
-        description='Brief description of feature'
-    ),
-}
-
-FEATURE_METADATA = {
-    # ... existing metadata ...
-    'my_feature': FeatureMetadata(
-        implemented=True,
-        stable=True,
-        requires=['other_feature'],  # If dependent
-        conflicts=[],
-        recommends=[]
-    ),
-}
+```bash
+python3 scripts/generate_feature_artifacts.py
+python3 scripts/check_feature_key_sync.py
 ```
 
-### Step 5: Update Feature Catalog
+### Step 5: Verify Generated Feature Catalog
 
-Add to `src/core/features/FeatureCatalog.cpp`:
-
-1. Define dependencies if any:
-   ```cpp
-   constexpr const char* kRequiresMyFeatureAll[] = {"other_feature"};
-   ```
-
-2. Add to `kFeatureCatalog` array:
-   ```cpp
-   {"my_feature", "My Feature Name", ENABLE_MY_FEATURE != 0, kRequiresMyFeatureAll,
-    sizeof(kRequiresMyFeatureAll) / sizeof(kRequiresMyFeatureAll[0]), nullptr, 0},
-   ```
+Confirm that `src/core/features/FeatureCatalog.cpp` and `include/FeatureFlags.h` were updated cleanly by `scripts/generate_feature_artifacts.py` and that `python3 scripts/generate_feature_artifacts.py --check` reports no drift.
 
 ### Step 6: Add Tests
 

@@ -182,9 +182,23 @@ if [ -n "$STAGED_HTML" ] || [ -n "$STAGED_THEME" ]; then
     fi
 fi
 
+# Verify generated feature artifacts (FeatureFlags.h, FeatureCatalog.cpp,
+# features.generated.js, profile-matrix.generated.json) match config/features.yaml
+# when feature manifest or generated feature artifacts are staged.
+STAGED_FEATURE_SYNC=$(git diff --cached --name-only --diff-filter=ACM | grep -E '^(config/features\.yaml|config/profile-matrix\.generated\.json|docs/configurator/(index\.html|features\.generated\.js)|include/FeatureFlags\.h|src/core/features/FeatureCatalog\.cpp|scripts/(feature_manifest|generate_feature_artifacts|check_feature_key_sync)\.py)$' || true)
+if [ -n "$STAGED_FEATURE_SYNC" ]; then
+    if command -v python3 &> /dev/null; then
+        python3 scripts/check_feature_key_sync.py
+    else
+        echo "Warning: python3 not found, skipping feature artifact drift check"
+    fi
+fi
+
 # Get staged C/C++ files (excluding lib/EpdFont/builtinFonts/ which are generated)
 STAGED_FILES=$(git diff --cached --name-only --diff-filter=ACM \
     | grep -E '\.(c|cpp|h|hpp)$' \
+    | grep -v -E '^include/FeatureFlags\.h$' \
+    | grep -v -E '^src/core/features/FeatureCatalog\.cpp$' \
     | grep -v -E '^lib/EpdFont/builtinFonts/' \
     | grep -v -E '^lib/Epub/Epub/hyphenation/generated/' \
     | grep -v -E '^lib/third_party/uzlib/' \

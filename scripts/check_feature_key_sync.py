@@ -38,7 +38,7 @@ def main() -> int:
             print(f"  test_all_combinations.sh unexpected keys: {', '.join(sorted(extra))}")
         return 1
 
-    # Check that generated JS/JSON are up to date
+    # Check that generated JS/JSON and C++ feature headers/catalog are up to date
     res = subprocess.run(
         [sys.executable, "scripts/generate_feature_artifacts.py", "--check"],
         cwd=ROOT,

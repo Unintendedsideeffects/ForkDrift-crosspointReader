@@ -299,6 +299,8 @@ def test_pre_packet03_cpp_byte_parity_and_drift():
     live_outputs = generate_outputs(live_manifest)
     assert (repo_root / FLAGS_OUTPUT).read_bytes() == live_outputs[FLAGS_OUTPUT]
     assert (repo_root / CATALOG_OUTPUT).read_bytes() == live_outputs[CATALOG_OUTPUT]
+    assert "GENERATED — edit config/features.yaml" in (repo_root / FLAGS_OUTPUT).read_text(encoding="utf-8")
+    assert "GENERATED — edit config/features.yaml" in (repo_root / CATALOG_OUTPUT).read_text(encoding="utf-8")
 
     if (repo_root / "config/features.yaml").read_bytes() == pre_yaml.read_bytes():
         live_flags_body = strip_generated_banner((repo_root / FLAGS_OUTPUT).read_text(encoding="utf-8")).encode("utf-8")

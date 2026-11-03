@@ -18,6 +18,7 @@ echo "Generating build-time sources..."
   cd "$ROOT_DIR"
   uv run python3 scripts/gen_i18n.py lib/I18n/translations lib/I18n/
   uv run python3 scripts/build_html.py
+  uv run python3 scripts/generate_feature_artifacts.py --check
 )
 
 if [ ! -d "$ARDUINOJSON_DIR" ]; then

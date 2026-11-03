@@ -2277,3 +2277,12 @@ max single-fragment word length (unchanged: 200 bytes, both before and after).
   2. While `ReaderRegistry` and `ActivityManager` use `makeUniqueNoThrow` (`std::nothrow`), the optional feature activity factories in `src/features/{anki,calibre_sync,koreader_sync,ota_updates,todo_planner}/Registration.cpp` still construct activities with throwing `new` (`std::unique_ptr<Activity>(new ...)`), which aborts on allocation failure under `-fno-exceptions`.
 - **Why not fixed here**: out of scope for the leftover integration task.
 - **Status**: open
+
+## 2026-11-03T21:10Z — Out-of-scope edits in `wt-crosspoint-reader-098` snapshot (Terminus refresh evidence and `SimulatorSmokeTest.cpp`)
+- **Found by**: agy — during Packet 03 integration (`refs/archive/agent-copies/wt-crosspoint-reader-098`)
+- **Where**: `src/simulator/SimulatorSmokeTest.cpp:308`, `src/features/terminus_sleep/RefreshEvidence.{h,cpp}`, `src/features/terminus_sleep/Registration.cpp`, `src/activities/boot_sleep/SleepActivity.{h,cpp}`, `src/main.cpp`, `scripts/verify_terminus_device.py`, `test/test_verify_terminus_device.py`, `test/unit/terminus/TerminusRefreshEvidenceTest.cpp`
+- **What**:
+  1. `refs/archive/agent-copies/wt-crosspoint-reader-098` bundled 59 changed files above `ef7d698a0`, of which 39 already landed in `944cc90e1` (Packet 02 + Terminus sleep refresh evidence). However, `wt-crosspoint-reader-098` also contains a 1-line edit at `src/simulator/SimulatorSmokeTest.cpp:308` changing `core::HomeActionRegistry::create("claude_bridge", renderer, mappedInputManager, {false}, nullptr, nullptr)` to `{}` (zero-initialising `HomeActionContext`).
+  2. `src/core/features/FeatureCatalog.cpp` (and now `config/features.yaml` `compile.feature_catalog`) still carries the `"user_fonts"` entry with hard-coded `enabled: "false"` and no `#ifndef ENABLE_USER_FONTS` default in `include/FeatureFlags.h`, preserved for 100% byte parity during Packet 03 (see earlier 2026-07-26T14:00Z entry).
+- **Why not fixed here**: out of scope for Packet 03 (whose scope is generated feature headers `include/FeatureFlags.h` and `src/core/features/FeatureCatalog.cpp`, drift checks, and build configuration documentation).
+- **Status**: open

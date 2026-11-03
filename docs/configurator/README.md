@@ -26,13 +26,15 @@ From the ForkDrift monorepo root, the same path is `crosspoint-reader/docs/confi
 
 | File | Regenerate with |
 |------|-----------------|
+| `features.generated.js` (+ `../../config/profile-matrix.generated.json`, `../../include/FeatureFlags.h`, `../../src/core/features/FeatureCatalog.cpp`) | `uv run python scripts/generate_feature_artifacts.py` (from `crosspoint-reader/`, source: `config/features.yaml`) |
 | `settings-schema.generated.js` | `uv run python scripts/generate_configurator_settings_schema.py` (from `crosspoint-reader/`) |
 | `screen-previews/manifest.json` + PNGs | See [Screen previews](#screen-previews) |
 
-Check schema freshness without writing:
+Check feature and schema freshness without writing:
 
 ```bash
 cd crosspoint-reader
+uv run python scripts/generate_feature_artifacts.py --check
 uv run python scripts/generate_configurator_settings_schema.py --check
 ```
 
