@@ -347,9 +347,10 @@
 #define ENABLE_BLE_WIFI_PROVISIONING 1
 #endif
 
-// Gates availability of SD-card fonts in the UI, not their code: the font
-// subsystem is always compiled in, so this costs no flash (size_kb=0). With it
-// off, the "External Font" option is hidden from the Font Family setting.
+// Reports SD-card font availability in the feature catalog (`user_fonts`),
+// which the Android app uses to show its Fonts entry. The font subsystem and
+// the "External Font" setting are always compiled in, so this costs no flash
+// (size_kb=0) and does not hide any device setting.
 #ifndef ENABLE_USER_FONTS
 #define ENABLE_USER_FONTS 1
 #endif
