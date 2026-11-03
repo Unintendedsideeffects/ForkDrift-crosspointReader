@@ -126,7 +126,7 @@ paths:
                     ota_updates: true
                     remote_open_book: true
                     remote_page_turn: true
-                    user_fonts: false
+                    user_fonts: true
                     todo_planner: true
                     pokemon_party: false
         '404':

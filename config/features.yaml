@@ -644,7 +644,7 @@ features:
     description: Grid-based book explorer with thumbnails
     estimated_size_kib: 0
     implemented: true
-    stable: true
+    stable: false
     requires_all:
       - home_media_picker
     requires_any: []
@@ -687,9 +687,13 @@ features:
     requires_any: []
     conflicts: []
     recommends: []
+    default: 1
     track_override: false
     in_catalog: true
-    catalog_enabled: 'false'
+    default_comment: |-
+      Gates availability of SD-card fonts in the UI, not their code: the font
+      subsystem is always compiled in, so this costs no flash (size_kb=0). With it
+      off, the "External Font" option is hidden from the Font Family setting.
     owner: ''
     category: ''
     user_selectable: true
@@ -1208,6 +1212,7 @@ compile:
     - ENABLE_DARK_MODE
     - ENABLE_VISUAL_COVER_PICKER
     - ENABLE_BLE_WIFI_PROVISIONING
+    - ENABLE_USER_FONTS
     - ENABLE_WEB_WIFI_SETUP
     - ENABLE_REMOTE_CONTROL
     - ENABLE_REMOTE_KEYBOARD_INPUT

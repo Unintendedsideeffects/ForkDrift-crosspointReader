@@ -91,7 +91,7 @@ def _default_plugins():
         "remote_keyboard_input": False,
         "remote_open_book": True,
         "remote_page_turn": True,
-        "user_fonts": False,
+        "user_fonts": True,
         "todo_planner": False,
         "notes": False,
     }

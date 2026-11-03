@@ -197,7 +197,7 @@ void handlePostSettings(HostWebServer& server) {
 void handleGetPlugins(HostWebServer& server) {
   server.send(200, "application/json",
               "{\"web_wifi_setup\":false,\"ota_updates\":false,\"remote_keyboard_input\":false,"
-              "\"remote_open_book\":true,\"remote_page_turn\":true,\"user_fonts\":false,"
+              "\"remote_open_book\":true,\"remote_page_turn\":true,\"user_fonts\":true,"
               "\"todo_planner\":false,\"calibre_sync\":true}");
 }
 

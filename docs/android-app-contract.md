@@ -282,7 +282,7 @@ Clears Pokemon metadata for a book.
   "remote_keyboard_input": true,
   "remote_open_book": true,
   "remote_page_turn": true,
-  "user_fonts":     false,
+  "user_fonts":     true,
   "todo_planner":   false
 }
 ```
