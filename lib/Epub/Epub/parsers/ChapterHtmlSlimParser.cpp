@@ -17,6 +17,7 @@
 #include <new>
 
 #include "Epub.h"
+#include "Epub/FootnoteVectorGrowth.h"
 #include "Epub/Page.h"
 #include "Epub/ReaderFontScale.h"
 #include "Epub/VisibleTextUtils.h"
@@ -45,17 +46,7 @@ constexpr size_t MAX_ANCHORS_PER_CHAPTER = 1024;
 // code. Observed on device: abort() inside endElement()'s push_back at largest block
 // 15348 bytes, on a footnote-dense technical book.
 constexpr size_t MAX_FOOTNOTES_PER_CHAPTER = 512;
-// Growth-sized headroom demanded before accepting another footnote.
-//
-// NOTE: this is the same flat-8KB shape ParsedText::addWord used to have, and it
-// has the same defect — on top of heapguard's 32KB floor it refuses a footnote
-// while ~41KB is still free, regardless of how few bytes the next vector growth
-// would actually need. Observed firing on device alongside the text guard
-// ("Footnote guard: dropping links (count=0, largest=14836)"). ParsedText now
-// sizes its check from wordgrowth:: (Epub/WordVectorGrowth.h); this one has not
-// been converted yet because a footnote entry is a different, larger record and
-// wants its own measurement. See docs/FINDINGS.md.
-constexpr size_t kFootnoteGrowthGuardBytes = 8 * 1024;
+
 
 // Read a JPEG/PNG's dimensions by streaming its header, allocating nothing.
 //
@@ -1980,12 +1971,14 @@ void XMLCALL ChapterHtmlSlimParser::endElement(void* userData, const XML_Char* n
       // push_back cannot allocate, so it cannot throw.
       const size_t size = self->pendingFootnotes.size();
       const size_t capacity = self->pendingFootnotes.capacity();
-      const bool heapHeadroomOk = size < capacity || heapguard::canAllocate(kFootnoteGrowthGuardBytes);
+      const size_t requestBytes = footnotegrowth::requestBytes(capacity, size + 1);
+      const bool heapHeadroomOk = size < capacity || heapguard::canAllocate(requestBytes);
       if (footnote_guard::canAccept(size, capacity, MAX_FOOTNOTES_PER_CHAPTER, heapHeadroomOk)) {
         self->pendingFootnotes.push_back({wordIndex, entry});
       } else if (!self->footnotesTruncated) {
         self->footnotesTruncated = true;
-        LOG_ERR("CHP", "Footnote guard: dropping links (count=%zu, largest=%zu)", size, heapguard::largestBlock());
+        LOG_ERR("CHP", "Footnote guard: dropping links (need=%zu free=%zu count=%zu largest=%zu)", requestBytes,
+                heapguard::freeBytes(), size, heapguard::largestBlock());
       }
     }
     self->insideFootnoteLink = false;
