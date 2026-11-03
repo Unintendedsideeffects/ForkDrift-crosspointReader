@@ -455,8 +455,8 @@ bool Section::createSectionFile(const int fontId, const float lineCompression, c
     // Explicitly close() file before calling Storage.remove()
     file.close();
     Storage.remove(filePath.c_str());
-    if (cssParser) {
-      cssParser->clear();
+    if (cssParser && cssParser->hasCache()) {
+      cssParser->releaseMemory();
     }
     return false;
   }
@@ -479,7 +479,7 @@ bool Section::createSectionFile(const int fontId, const float lineCompression, c
     // and never writes the cache; clearing those would make the rebuild refuse as
     // "CSS unavailable" for every remaining chapter of the session.
     if (cssParser && cssParser->hasCache()) {
-      cssParser->clear();
+      cssParser->releaseMemory();
     }
     return false;
   }
@@ -502,6 +502,9 @@ bool Section::createSectionFile(const int fontId, const float lineCompression, c
     // Explicitly close() file before calling Storage.remove()
     file.close();
     Storage.remove(filePath.c_str());
+    if (cssParser && cssParser->hasCache()) {
+      cssParser->releaseMemory();
+    }
     return false;
   }
 
@@ -551,8 +554,8 @@ bool Section::createSectionFile(const int fontId, const float lineCompression, c
     // Explicitly close() file before calling Storage.remove()
     file.close();
     Storage.remove(filePath.c_str());
-    if (cssParser) {
-      cssParser->clear();
+    if (cssParser && cssParser->hasCache()) {
+      cssParser->releaseMemory();
     }
     return false;
   }
