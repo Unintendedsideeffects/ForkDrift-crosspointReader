@@ -43,6 +43,7 @@
 #include "network/html/js/jszip_minJs.generated.h"
 #include "network/http/BufferedHttpUpload.h"
 #include "network/http/HttpDownloader.h"
+#include "network/server/FontListJsonWriter.h"
 #include "network/server/NotesApi.h"
 #include "network/server/RecentBookJson.h"
 #include "network/server/SleepCoverApi.h"
@@ -1363,42 +1364,69 @@ void CrossPointWebServer::handleFontList() const {
   const_cast<SdCardFontSystem&>(sdFontSystem).refreshIfDirty();
   const auto& families = sdFontSystem.registry().getFamilies();
 
-  JsonDocument doc;
-  JsonArray arr = doc["families"].to<JsonArray>();
-  doc["maxFamilies"] = SdCardFontRegistry::MAX_SD_FAMILIES;
+  // Send the catalog as it is enumerated. Building an ArduinoJson document and
+  // then serializing it to a String keeps two complete copies in RAM, which
+  // can exhaust the fragmented network heap with larger font collections.
+  server->setContentLength(CONTENT_LENGTH_UNKNOWN);
+  server->send(200, "application/json", "");
+  network::FontListJsonWriter json(*server);
+  json.append("{\"families\":[");
 
+  bool firstFamily = true;
   for (const auto& family : families) {
-    JsonObject fObj = arr.add<JsonObject>();
-    fObj["name"] = family.name;
+    if (!firstFamily) json.append(",");
+    firstFamily = false;
 
-    JsonArray sizes = fObj["sizes"].to<JsonArray>();
+    json.append("{\"name\":");
+    json.appendJsonString(family.name.c_str());
+    json.append(",\"sizes\":[");
+
+    bool firstSize = true;
     for (uint8_t s : family.availableSizes()) {
-      sizes.add(s);
+      if (!firstSize) json.append(",");
+      firstSize = false;
+      json.appendUnsigned(s);
     }
+    json.append("],\"files\":[");
 
-    JsonArray files = fObj["files"].to<JsonArray>();
+    bool firstFile = true;
     for (const auto& file : family.files) {
       char path[SdCardFontFamilyInfo::PATH_BUFFER_SIZE];
       if (!family.filePath(file, path, sizeof(path))) continue;
-      JsonObject fileObj = files.add<JsonObject>();
+      if (!firstFile) json.append(",");
+      firstFile = false;
+
       // Extract filename from full path
       const char* name = strrchr(path, '/');
-      fileObj["name"] = name ? name + 1 : path;
+      json.append("{\"name\":");
+      json.appendJsonString(name ? name + 1 : path);
 
       // Stat the file for size
       HalFile f;
+      unsigned long fileSize = 0;
       if (Storage.openFileForRead("WEB", path, f)) {
-        fileObj["size"] = static_cast<unsigned long>(f.size());
+        fileSize = static_cast<unsigned long>(f.size());
         f.close();
-      } else {
-        fileObj["size"] = 0;
       }
+
+      json.append(",\"size\":");
+      json.appendUnsigned(fileSize);
+      json.append("}");
+      json.flush();
+      esp_task_wdt_reset();
+      yield();
     }
+    json.append("]}");
+    json.flush();
+    esp_task_wdt_reset();
+    yield();
   }
 
-  String json;
-  serializeJson(doc, json);
-  server->send(200, "application/json", json);
+  json.append("],\"maxFamilies\":");
+  json.appendUnsigned(SdCardFontRegistry::MAX_SD_FAMILIES);
+  json.append("}");
+  json.flush();
+  server->sendContent("");
 }
 
 void CrossPointWebServer::handleFontUploadData() {
