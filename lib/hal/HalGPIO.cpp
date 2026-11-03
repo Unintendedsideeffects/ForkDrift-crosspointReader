@@ -211,57 +211,73 @@ void HalGPIO::update() {
 
 bool HalGPIO::wasUsbStateChanged() const { return usbStateChanged; }
 
-bool HalGPIO::isPressed(uint8_t buttonIndex) const { return inputMgr.isPressed(buttonIndex); }
+bool HalGPIO::isPressed(uint8_t buttonIndex) const {
+  portENTER_CRITICAL(&virtualButtonMux);
+  const bool virtualPressed = virtualButtons.isPressed(buttonIndex);
+  portEXIT_CRITICAL(&virtualButtonMux);
+  return virtualPressed || inputMgr.isPressed(buttonIndex);
+}
 
 bool HalGPIO::wasPressed(uint8_t buttonIndex) const {
-  return virtualBitSet(buttonIndex) || inputMgr.wasPressed(buttonIndex);
+  portENTER_CRITICAL(&virtualButtonMux);
+  const bool virtualPressed = virtualButtons.wasPressed(buttonIndex);
+  portEXIT_CRITICAL(&virtualButtonMux);
+  return virtualPressed || inputMgr.wasPressed(buttonIndex);
 }
 
 bool HalGPIO::wasAnyPressed() const {
   portENTER_CRITICAL(&virtualButtonMux);
-  const bool hasVirtual = virtualButtonMask != 0;
+  const bool hasVirtual = virtualButtons.hasPressed();
   portEXIT_CRITICAL(&virtualButtonMux);
   return hasVirtual || inputMgr.wasAnyPressed();
 }
 
 bool HalGPIO::wasReleased(uint8_t buttonIndex) const {
-  return virtualBitSet(buttonIndex) || inputMgr.wasReleased(buttonIndex);
+  portENTER_CRITICAL(&virtualButtonMux);
+  const bool virtualReleased = virtualButtons.wasReleased(buttonIndex);
+  portEXIT_CRITICAL(&virtualButtonMux);
+  return virtualReleased || inputMgr.wasReleased(buttonIndex);
 }
 
 bool HalGPIO::peekReleased(uint8_t buttonIndex) const {
-  return virtualBitSet(buttonIndex) || inputMgr.peekReleased(buttonIndex);
+  portENTER_CRITICAL(&virtualButtonMux);
+  const bool hasVirtual = virtualButtons.wasReleased(buttonIndex);
+  portEXIT_CRITICAL(&virtualButtonMux);
+  return hasVirtual || inputMgr.peekReleased(buttonIndex);
 }
 
 bool HalGPIO::wasAnyReleased() const {
   portENTER_CRITICAL(&virtualButtonMux);
-  const bool hasVirtual = virtualButtonMask != 0;
+  const bool hasVirtual = virtualButtons.hasReleased();
   portEXIT_CRITICAL(&virtualButtonMux);
   return hasVirtual || inputMgr.wasAnyReleased();
 }
 
 bool HalGPIO::rawInputActive() { return inputMgr.getState() != 0; }
 
-bool HalGPIO::virtualBitSet(uint8_t buttonIndex) const {
-  const uint8_t bit = static_cast<uint8_t>(1u << buttonIndex);
+void HalGPIO::injectVirtualButton(uint8_t buttonIndex, unsigned long heldTimeMs) {
   portENTER_CRITICAL(&virtualButtonMux);
-  const bool set = (virtualButtonMask & bit) != 0;
+  const bool injected = virtualButtons.inject(buttonIndex, heldTimeMs);
   portEXIT_CRITICAL(&virtualButtonMux);
-  return set;
-}
-
-void HalGPIO::injectVirtualButton(uint8_t buttonIndex) {
-  portENTER_CRITICAL(&virtualButtonMux);
-  virtualButtonMask |= static_cast<uint8_t>(1u << buttonIndex);
-  portEXIT_CRITICAL(&virtualButtonMux);
+  if (!injected) {
+    LOG_ERR("GPIO", "Rejected virtual button index %u (count=%u)", static_cast<unsigned int>(buttonIndex),
+            static_cast<unsigned int>(BUTTON_COUNT));
+  }
 }
 
 void HalGPIO::drainVirtualMask() {
   portENTER_CRITICAL(&virtualButtonMux);
-  virtualButtonMask = 0;
+  virtualButtons.drain();
   portEXIT_CRITICAL(&virtualButtonMux);
 }
 
-unsigned long HalGPIO::getHeldTime() const { return inputMgr.getHeldTime(); }
+unsigned long HalGPIO::getHeldTime() const {
+  const unsigned long physicalHeldTime = inputMgr.getHeldTime();
+  portENTER_CRITICAL(&virtualButtonMux);
+  const unsigned long heldTime = virtualButtons.getHeldTime(physicalHeldTime);
+  portEXIT_CRITICAL(&virtualButtonMux);
+  return heldTime;
+}
 
 unsigned long HalGPIO::getPowerButtonHeldTime() const { return inputMgr.getHeldTime(); }
 

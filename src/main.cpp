@@ -68,6 +68,7 @@
 #include "util/CoverArrivalQueue.h"
 #include "util/FactoryResetUtils.h"
 #include "util/FirmwareUpdateUtil.h"
+#include "util/HarnessCommand.h"
 #include "util/LibraryShelfStore.h"
 #include "util/RecentBooksStore.h"
 #include "util/ScreenshotUtil.h"
@@ -1048,6 +1049,7 @@ void loop() {
       } else if (cmd.startsWith("BTN:")) {
         // Test harness: inject a logical button press; consumed by the current
         // activity exactly like a physical press (orientation/remap aware).
+        // Optional duration: CMD:BTN:<NAME>:<heldMs> (0..10000 ms).
         static const struct {
           const char* name;
           MappedInputManager::Button button;
@@ -1061,14 +1063,22 @@ void loop() {
             {"PAGEBACK", MappedInputManager::Button::PageBack},
             {"PAGEFWD", MappedInputManager::Button::PageForward},
         };
-        const String name = cmd.substring(4);
-        // strcasecmp instead of String::equalsIgnoreCase: the simulator's String
-        // mock returns void from equalsIgnoreCase, and c_str() works on both.
-        const auto it = std::find_if(std::begin(kBtnMap), std::end(kBtnMap),
-                                     [&](const auto& e) { return strcasecmp(name.c_str(), e.name) == 0; });
+        const std::string_view payload(cmd.c_str() + 4, cmd.length() - 4);
+        const harness::ButtonCommand buttonCommand = harness::parseButtonCommand(payload);
+        const auto it = buttonCommand.ok() ? std::find_if(std::begin(kBtnMap), std::end(kBtnMap),
+                                                          [&](const auto& entry) {
+                                                            return harness::equalsIgnoreAsciiCase(
+                                                                buttonCommand.buttonName, entry.name);
+                                                          })
+                                           : std::end(kBtnMap);
         const bool matched = it != std::end(kBtnMap);
-        if (matched) mappedInputManager.injectVirtualActivation(it->button);
-        logSerial.printf(matched ? "BTN_OK:%s\n" : "BTN_ERR:%s\n", name.c_str());
+        if (matched) {
+          mappedInputManager.injectVirtualActivation(it->button, buttonCommand.heldDurationMs);
+          logSerial.printf("BTN_OK:%.*s\n", static_cast<int>(buttonCommand.buttonName.size()),
+                           buttonCommand.buttonName.data());
+        } else {
+          logSerial.printf("BTN_ERR:%.*s\n", static_cast<int>(payload.size()), payload.data());
+        }
       } else if (cmd.startsWith("WIFICRED:")) {
         // Test harness: set or update a saved WiFi credential and persist it.
         // Format: CMD:WIFICRED:<ssid>\t<password>

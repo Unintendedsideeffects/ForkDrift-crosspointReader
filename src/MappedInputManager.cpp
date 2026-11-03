@@ -352,47 +352,56 @@ void MappedInputManager::clearTransientState() {
 #endif
 }
 
-void MappedInputManager::injectVirtualActivation(const Button button) {
+void MappedInputManager::injectVirtualActivation(const Button button, const unsigned long heldTimeMs) {
 #ifndef SIMULATOR
   auto sideLayout = static_cast<CrossPointSettings::SIDE_BUTTON_LAYOUT>(SETTINGS.sideButtonLayout);
   if (sideLayout == CrossPointSettings::SIDE_BUTTONS_DISABLED) {
-    sideLayout = CrossPointSettings::PREV_NEXT;
+    sideLayout = CrossPointSettings::PREV_NEXT;  // remote turns keep default mapping
   }
-  const auto& side = kSideLayouts[sideLayout];
+  const uint8_t orientation = effectiveInputOrientation(readerMode);
+  const auto side = mapSideLayoutForOrientation(kSideLayouts[sideLayout], orientation);
+  const ButtonIndex btnLeft = SETTINGS.frontButtonLeft;
+  const ButtonIndex btnRight = SETTINGS.frontButtonRight;
+  const ButtonIndex mappedBack = mapFrontButtonForOrientation(SETTINGS.frontButtonBack, btnLeft, btnRight, orientation);
+  const ButtonIndex mappedConfirm =
+      mapFrontButtonForOrientation(SETTINGS.frontButtonConfirm, btnLeft, btnRight, orientation);
+  const ButtonIndex mappedLeft = mapFrontButtonForOrientation(btnLeft, btnLeft, btnRight, orientation);
+  const ButtonIndex mappedRight = mapFrontButtonForOrientation(btnRight, btnLeft, btnRight, orientation);
   switch (button) {
     case Button::PageForward:
       if (side.pageForwardPrimary != kNoButton) {
-        gpio.injectVirtualButton(side.pageForwardPrimary);
+        gpio.injectVirtualButton(side.pageForwardPrimary, heldTimeMs);
       }
       break;
     case Button::PageBack:
       if (side.pageBackPrimary != kNoButton) {
-        gpio.injectVirtualButton(side.pageBackPrimary);
+        gpio.injectVirtualButton(side.pageBackPrimary, heldTimeMs);
       }
       break;
     case Button::Confirm:
-      gpio.injectVirtualButton(SETTINGS.frontButtonConfirm);
+      gpio.injectVirtualButton(mappedConfirm, heldTimeMs);
       break;
     case Button::Back:
-      gpio.injectVirtualButton(SETTINGS.frontButtonBack);
+      gpio.injectVirtualButton(mappedBack, heldTimeMs);
       break;
     case Button::Left:
-      gpio.injectVirtualButton(SETTINGS.frontButtonLeft);
+      gpio.injectVirtualButton(mappedLeft, heldTimeMs);
       break;
     case Button::Right:
-      gpio.injectVirtualButton(SETTINGS.frontButtonRight);
+      gpio.injectVirtualButton(mappedRight, heldTimeMs);
       break;
     case Button::Up:
-      gpio.injectVirtualButton(HalGPIO::BTN_UP);
+      gpio.injectVirtualButton(HalGPIO::BTN_UP, heldTimeMs);
       break;
     case Button::Down:
-      gpio.injectVirtualButton(HalGPIO::BTN_DOWN);
+      gpio.injectVirtualButton(HalGPIO::BTN_DOWN, heldTimeMs);
       break;
     default:
       break;
   }
 #else
   (void)button;
+  (void)heldTimeMs;
 #endif
 }
 

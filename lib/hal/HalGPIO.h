@@ -5,6 +5,8 @@
 #include <freertos/FreeRTOS.h>
 #include <freertos/portmacro.h>
 
+#include "VirtualButtonState.h"
+
 // Display SPI pins (custom pins for XteinkX4, not hardware SPI defaults)
 #define EPD_SCLK 8   // SPI Clock
 #define EPD_MOSI 10  // SPI MOSI (Master Out Slave In)
@@ -45,6 +47,20 @@ class HalGPIO {
   InputManager inputMgr;
 #endif
 
+ public:
+  // Button indices are contiguous; BUTTON_COUNT must remain one past the last
+  // physical button so VirtualButtonState's compile-time capacity check tracks
+  // this hardware set.
+  static constexpr uint8_t BTN_BACK = 0;
+  static constexpr uint8_t BTN_CONFIRM = 1;
+  static constexpr uint8_t BTN_LEFT = 2;
+  static constexpr uint8_t BTN_RIGHT = 3;
+  static constexpr uint8_t BTN_UP = 4;
+  static constexpr uint8_t BTN_DOWN = 5;
+  static constexpr uint8_t BTN_POWER = 6;
+  static constexpr uint8_t BUTTON_COUNT = BTN_POWER + 1;
+
+ private:
   bool lastUsbConnected = false;
   bool usbStateChanged = false;
 
@@ -77,9 +93,10 @@ class HalGPIO {
   bool rawInputActive();
 
   // Inject a one-frame virtual button activation by physical index.
-  // wasPressed(), wasReleased() and peekReleased() all report it for the rest of
-  // the frame, as many times as they are asked. Safe to call from any task.
-  void injectVirtualButton(uint8_t buttonIndex);
+  // isPressed(), wasPressed(), wasReleased() and peekReleased() all report it
+  // for the rest of the frame, as many times as they are asked; getHeldTime()
+  // returns heldTimeMs until drainVirtualMask(). Safe to call from any task.
+  void injectVirtualButton(uint8_t buttonIndex, unsigned long heldTimeMs = 0);
 
   // Clear all pending virtual button bits. MUST be called once at the end of
   // each main loop iteration: it is the ONLY thing that ends a virtual
@@ -106,33 +123,11 @@ class HalGPIO {
   WakeupReason getWakeupReason() const;
 
  private:
-  // One bit per physical button index. Set by injectVirtualButton(), cleared
-  // ONLY by drainVirtualMask() at the end of the main loop frame.
-  //
-  // The getters deliberately do NOT clear the bit. They used to, and that made
-  // virtual input behave unlike physical input: the SDK's InputManager latches
-  // pressedEvents/releasedEvents for the whole frame and its getters are pure
-  // reads (InputManager.cpp), so an activity may poll the same button any number
-  // of times per frame. Consume-on-read broke that in two ways — the first
-  // reader stole the event from every later one, and because press and release
-  // share this single bit, wasPressed() also ate the matching wasReleased().
-  // EpubReaderActivity's long-press-Confirm check (which reads Confirm, then
-  // reads it again to open the menu) swallowed injected Confirms outright.
-  //
-  // mutable because the mask is edge-state read through const accessors.
-  mutable uint8_t virtualButtonMask = 0;
+  // Fixed-size state adds no heap allocation. Separate edge masks let a virtual
+  // activation match physical input APIs without losing its duration mid-frame.
+  // mutable because the state is edge-state read through const accessors.
+  mutable VirtualButtonState<BUTTON_COUNT> virtualButtons;
   mutable portMUX_TYPE virtualButtonMux = portMUX_INITIALIZER_UNLOCKED;
-  bool virtualBitSet(uint8_t buttonIndex) const;
-
- public:
-  // Button indices
-  static constexpr uint8_t BTN_BACK = 0;
-  static constexpr uint8_t BTN_CONFIRM = 1;
-  static constexpr uint8_t BTN_LEFT = 2;
-  static constexpr uint8_t BTN_RIGHT = 3;
-  static constexpr uint8_t BTN_UP = 4;
-  static constexpr uint8_t BTN_DOWN = 5;
-  static constexpr uint8_t BTN_POWER = 6;
 };
 
 extern HalGPIO gpio;

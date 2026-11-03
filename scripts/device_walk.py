@@ -5,7 +5,7 @@ Host-side counterpart to the firmware serial command handler in src/main.cpp:
 
   CMD:PING           -> PONG
   CMD:SLEEP          -> SLEEP_OK                    (enters production deep sleep)
-  CMD:BTN:<NAME>     -> BTN_OK:<NAME> | BTN_ERR:<NAME>   (injects logical button)
+  CMD:BTN:<NAME>[:<heldMs>] -> BTN_OK:<NAME> | BTN_ERR:<payload> (injects logical button; heldMs 0..10000)
   CMD:SCREENSHOT     -> SCREENSHOT_START:<n> + raw 1bpp framebuffer + SCREENSHOT_END
   CMD:HEAPPROF       -> HEAPPROF:<json>            (free/largest/min/total + block counts)
   CMD:TRMNL_STATUS   -> TRMNL_STATUS:<json>        (non-secret status + durable evidence)
@@ -20,24 +20,28 @@ Usage:
   uv run python scripts/device_walk.py ping
   uv run python scripts/device_walk.py shot home.png
   uv run python scripts/device_walk.py press CONFIRM DOWN CONFIRM
+  uv run python scripts/device_walk.py hold BACK 1200
   uv run python scripts/device_walk.py wificred "MySSID" "MyPassword"
   uv run python scripts/device_walk.py heapprof
   uv run python scripts/device_walk.py run scripts/walks/example.walk --outdir runs/smoke
 
 Walk file DSL (one command per line, '#' starts a comment):
-  press <BTN> [settle_sec]     inject button, wait settle seconds (default 2.0)
-  activity [name]              query current activity; fail if name is given and differs
-  wait-activity <name> [sec]   poll CMD:ACTIVITY until name matches
-  go-home [timeout_sec]        BACK until activity is Home (state-aware, not BACK×N)
-  goto Home|Settings|FileTransfer|Opds  jump via CMD:GOTO
-  settings <json>              apply the same settings payload as POST /api/settings
-  deep-sleep                   enter the production deep-sleep path
-  shot <name>                  capture screenshot to NNN-<name>.png in outdir
-  heap <label>                 sample heap state into heap.csv (free/largest/blocks)
+  press <BTN> [settle_sec]             inject a short press (default settle 2.0s)
+  hold <BTN> <held_ms> [settle_sec]    inject one-frame press/release with a claimed duration (0..10000ms)
+  activity [name]                      query current activity; fail if name is given and differs
+  wait-activity <name> [sec]           poll CMD:ACTIVITY until name matches
+  go-home [timeout_sec]                BACK until activity is Home (state-aware, not BACK×N)
+  goto Home|Settings|FileTransfer|Opds jump via CMD:GOTO
+  settings <json>                      apply the same settings payload as POST /api/settings
+  deep-sleep                           enter the production deep-sleep path
+  shot <name>                          capture screenshot to NNN-<name>.png in outdir
+  heap <label>                         sample heap state into heap.csv (free/largest/blocks)
   sleep <seconds>
-  expect <timeout_sec> <regex> wait until a serial log line matches regex
+  expect <timeout_sec> <regex>         wait until a serial log line matches regex
 
 Buttons: BACK CONFIRM LEFT RIGHT UP DOWN PAGEBACK PAGEFWD
+`hold` does not hold a button across loop iterations, so sustained-hold behavior
+such as accelerating page-turn repeat is not reproducible by this harness.
 """
 
 import argparse
@@ -61,6 +65,7 @@ DEFAULT_SETTLE_S = 2.0  # e-ink refresh + render time after a button press
 ERROR_MARKERS = ("[ERR]", "Guru Meditation", "abort()", "Backtrace:", "panic'ed")
 RESET_MARKERS = ("rst:0x", "rst:0x3", "Rebooting...", "Guru Meditation")
 BUTTONS = ("BACK", "CONFIRM", "LEFT", "RIGHT", "UP", "DOWN", "PAGEBACK", "PAGEFWD")
+MAX_HELD_MS = 10000
 GOTO_TARGETS = ("Home", "Settings", "FileTransfer", "Opds")
 
 
@@ -215,13 +220,16 @@ class DeviceLink:
     def deep_sleep(self):
         self.command("SLEEP", re.compile(r"^SLEEP_OK$"))
 
-    def press(self, button: str, settle_s: float = DEFAULT_SETTLE_S):
+    def press(self, button: str, settle_s: float = DEFAULT_SETTLE_S, held_ms: int | None = None):
         button = button.upper()
         if button not in BUTTONS:
             raise ValueError(f"Unknown button {button!r}; expected one of {BUTTONS}")
-        line = self.command(f"BTN:{button}", re.compile(rf"^BTN_(OK|ERR):{button}$"))
+        if held_ms is not None and not 0 <= held_ms <= MAX_HELD_MS:
+            raise ValueError(f"held_ms must be between 0 and {MAX_HELD_MS}")
+        payload = button if held_ms is None else f"{button}:{held_ms}"
+        line = self.command(f"BTN:{payload}", re.compile(rf"^BTN_(OK|ERR):(?:{button}|{re.escape(payload)})$"))
         if line.startswith("BTN_ERR"):
-            raise RuntimeError(f"Firmware rejected button {button}")
+            raise RuntimeError(f"Firmware rejected button activation {payload}")
         self.drain(settle_s)
 
     def screenshot(self, out_path: Path):
@@ -309,6 +317,9 @@ def run_walk(link: DeviceLink, walk_path: Path, outdir: Path) -> int:
         elif verb == "press":
             settle = float(args[1]) if len(args) > 1 else DEFAULT_SETTLE_S
             link.press(args[0], settle)
+        elif verb == "hold":
+            settle = float(args[2]) if len(args) > 2 else DEFAULT_SETTLE_S
+            link.press(args[0], settle, int(args[1]))
         elif verb == "activity":
             name, stack = link.activity()
             print(f"  activity {name} stack={stack}")
@@ -380,6 +391,11 @@ def main() -> int:
     p_press.add_argument("buttons", nargs="+", metavar="BTN")
     p_press.add_argument("--settle", type=float, default=DEFAULT_SETTLE_S)
 
+    p_hold = sub.add_parser("hold", help="inject one button activation with an explicit held duration")
+    p_hold.add_argument("button", metavar="BTN")
+    p_hold.add_argument("held_ms", type=int)
+    p_hold.add_argument("--settle", type=float, default=DEFAULT_SETTLE_S)
+
     p_cred = sub.add_parser("wificred", help="set or update a saved WiFi credential")
     p_cred.add_argument("ssid")
     p_cred.add_argument("password")
@@ -418,6 +434,10 @@ def main() -> int:
             for btn in args.buttons:
                 print(f"press {btn}")
                 link.press(btn, args.settle)
+            return 0
+        if args.action == "hold":
+            print(f"hold {args.button} {args.held_ms}ms")
+            link.press(args.button, args.settle, args.held_ms)
             return 0
         if args.action == "wificred":
             link.set_wifi_credential(args.ssid, args.password)

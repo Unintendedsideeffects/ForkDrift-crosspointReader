@@ -57,7 +57,7 @@ bool MappedInputManager::wasPressed(Button) { return false; }
 bool MappedInputManager::wasReleased(Button) { return false; }
 bool MappedInputManager::isPressed(Button) const { return false; }
 void MappedInputManager::clearTransientState() {}
-void MappedInputManager::injectVirtualActivation(Button) {}
+void MappedInputManager::injectVirtualActivation(Button, unsigned long) {}
 bool MappedInputManager::wasAnyPressed() const { return false; }
 bool MappedInputManager::wasAnyReleased() const { return false; }
 unsigned long MappedInputManager::getHeldTime() const { return 0; }
