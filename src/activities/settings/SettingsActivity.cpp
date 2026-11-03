@@ -449,6 +449,7 @@ void SettingsActivity::rebuildSettingsLists() {
 
   currentSettings = &visibleSettings;
   settingsCount = static_cast<int>(visibleSettings.size());
+  selectedSettingIndex = std::clamp(selectedSettingIndex, 0, settingsCount);
 }
 
 void SettingsActivity::onEnter() {
@@ -1012,7 +1013,8 @@ void SettingsActivity::render(RenderLock&&) {
 
   // Draw help text
   const bool isSleepSetting =
-      selectedSettingIndex > 0 && (*currentSettings)[selectedSettingIndex - 1].nameId == StrId::STR_TIME_TO_SLEEP;
+      selectedSettingIndex > 0 && selectedSettingIndex <= settingsCount &&
+      (*currentSettings)[selectedSettingIndex - 1].nameId == StrId::STR_TIME_TO_SLEEP;
   const auto confirmLabel = (selectedSettingIndex == 0)
                                 ? I18N.get(categoryNames[(selectedCategoryIndex + 1) % categoryCount])
                                 : (isSleepSetting ? tr(STR_SELECT) : tr(STR_TOGGLE));

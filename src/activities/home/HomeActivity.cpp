@@ -25,6 +25,7 @@
 // Not feature-gated: HomeCoverCachePolicy::canStore() guards every profile's
 // cover-buffer malloc (storeCoverBuffer() below), including lean builds where
 // ENABLE_BOOKMARKS is off.
+#include "activities/home/HomeBackgroundServerPolicy.h"
 #include "activities/home/HomeCoverCachePolicy.h"
 #if ENABLE_POKEMON_PARTY
 #include "activities/home/PokemonAssignActivity.h"
@@ -406,6 +407,9 @@ void HomeActivity::loadRecentCovers(int coverHeight) {
   // AND nothing to redraw — blank covers.
   freeCoverBuffer();
   coverRendered = false;
+  if (hasCoverImage) {
+    coverDecodePending = true;
+  }
   LOG_DBG("HOME", "loadRecentCovers: %d book(s), heap %u after releasing cover buffer",
           static_cast<int>(recentBooks.size()), ESP.getFreeHeap());
 
@@ -748,19 +752,12 @@ bool HomeActivity::drawCoverAt(const std::string& coverPath, const int x, const 
 }
 
 bool HomeActivity::blocksBackgroundServer() {
-  if (recentsLoading || !firstRenderDone) {
-    return true;
-  }
-
-  if (hasCoverImage && !coverRendered && !coverBufferStored) {
-    return true;
-  }
-
-  if (homeUsesCarouselCache() && (carouselWarmupPending || (!carouselFramesReady && !recentBooks.empty()))) {
-    return true;
-  }
-
-  return false;
+  return HomeBackgroundServerPolicy::blocks({
+      .recentsLoading = recentsLoading,
+      .firstRenderDone = firstRenderDone,
+      .carouselWarmupPending = carouselWarmupPending,
+      .coverDecodePending = coverDecodePending,
+  });
 }
 
 void HomeActivity::onEnter() {
@@ -918,7 +915,8 @@ void HomeActivity::onEnter() {
     buildMenuModel();
   }
 
-  // Trigger first update
+  coverDecodePending = hasCoverImage && !coverRendered && !coverBufferStored;
+
   requestUpdate();
 }
 
@@ -930,6 +928,7 @@ void HomeActivity::onExit() {
   carouselFramesReady = false;
   coverRendered = false;
   carouselWarmupPending = false;
+  coverDecodePending = false;
   recentBooks.clear();
 }
 
@@ -1210,7 +1209,7 @@ bool HomeActivity::preRenderCarouselFrames(bool showProgressPopup) {
   const bool diskCacheValid = cache.hasValidDiskCache(newKeyHash, bookCount, geometry);
 
   if (!cache.allocateFrameSlots(targetFrameCount, geometry.frameBufferSize, ESP.getFreeHeap())) {
-    LOG_DBG("HOME", "carousel: using disk-only cache (heap %u)", ESP.getFreeHeap());
+    LOG_WRN("HOME", "carousel: using disk-only cache (heap %u)", ESP.getFreeHeap());
   }
 
   const int selectedBookIdx = (selectorIndex < bookCount) ? selectorIndex : lastCarouselBookIndex;
@@ -1471,8 +1470,12 @@ void HomeActivity::loop() {
 void HomeActivity::render(RenderLock&&) {
   if (APP_STATE.consumeTransparentSleepWakePaint()) {
     firstRenderDone = true;
+    carouselWarmupPending = false;
+    coverDecodePending = false;
     return;
   }
+
+  coverDecodePending = false;
 
   const auto& metrics = UITheme::getInstance().getMetrics();
   const auto pageWidth = renderer.getScreenWidth();
@@ -1560,6 +1563,7 @@ void HomeActivity::render(RenderLock&&) {
           loadRecentCovers(metrics.homeCoverHeight);
         }
       }
+      carouselWarmupPending = false;
       return;
     }
   }
@@ -1925,11 +1929,13 @@ void HomeActivity::render(RenderLock&&) {
     }
   }
 
-  if (carouselWarmupPending && !carouselFramesReady) {
+  if (carouselWarmupPending) {
     carouselWarmupPending = false;
-    const bool showedWarmupProgress = preRenderCarouselFrames(true);
-    if (carouselFramesReady || showedWarmupProgress) {
-      requestUpdate();
+    if (!carouselFramesReady) {
+      const bool showedWarmupProgress = preRenderCarouselFrames(true);
+      if (carouselFramesReady || showedWarmupProgress) {
+        requestUpdate();
+      }
     }
   }
 }

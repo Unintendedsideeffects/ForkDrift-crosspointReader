@@ -84,6 +84,7 @@ class HomeActivity final : public Activity {
   int lastCarouselBookIndex = 0;
   bool carouselFramesReady = false;
   bool carouselWarmupPending = false;
+  bool coverDecodePending = false;
   bool bookProgressCached = false;
   std::array<float, kMaxCachedBooks> cachedBookProgress{};
 
