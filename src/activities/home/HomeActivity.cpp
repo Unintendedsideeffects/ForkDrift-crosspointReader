@@ -470,6 +470,7 @@ void HomeActivity::loadRecentCovers(int coverHeight) {
             const int xtcSizeCount = copyCoverThumbSizesForXtc(sizes, sizeCount, xtcSizes, 8);
             const bool success = xtc.generateThumbBmps(xtcSizes, xtcSizeCount);
             if (!success) {
+              LOG_ERR("HOME", "Failed to generate XTC thumb BMPs: %s", book.path.c_str());
               RECENT_BOOKS.updateBook(book.path, book.title, book.author, "");
               book.coverBmpPath = "";
             } else {

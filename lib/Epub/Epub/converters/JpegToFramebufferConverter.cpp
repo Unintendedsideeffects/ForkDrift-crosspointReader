@@ -48,6 +48,26 @@ struct JpegContext {
   bool caching{false};
 };
 
+// Returns the symbolic name for JPEGDEC error codes (from JPEGDEC.h enum)
+const char* getJpegErrorName(int err) {
+  switch (err) {
+    case JPEG_SUCCESS:
+      return "JPEG_SUCCESS";
+    case JPEG_INVALID_PARAMETER:
+      return "JPEG_INVALID_PARAMETER";
+    case JPEG_DECODE_ERROR:
+      return "JPEG_DECODE_ERROR";
+    case JPEG_UNSUPPORTED_FEATURE:
+      return "JPEG_UNSUPPORTED_FEATURE";
+    case JPEG_INVALID_FILE:
+      return "JPEG_INVALID_FILE";
+    case JPEG_ERROR_MEMORY:
+      return "JPEG_ERROR_MEMORY";
+    default:
+      return "UNKNOWN";
+  }
+}
+
 // File I/O callbacks use pFile->fHandle to access the HalFile*,
 // avoiding the need for global file state.
 void* jpegOpen(const char* filename, int32_t* size) {
@@ -506,7 +526,8 @@ bool JpegToFramebufferConverter::decodeToFramebuffer(const std::string& imagePat
   unsigned long decodeTime = millis() - decodeStart;
 
   if (rc != 1) {
-    LOG_ERR("JPG", "Decode failed (rc=%d, lastError=%d)", rc, jpeg->getLastError());
+    const int err = jpeg->getLastError();
+    LOG_ERR("JPG", "Decode failed (rc=%d, lastError=%d: %s)", rc, err, getJpegErrorName(err));
     if (ctx.caching) ctx.cache.abort();
     return false;
   }

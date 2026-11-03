@@ -488,7 +488,7 @@ uint8_t* ZipFile::readFileToMemory(const char* filename, size_t* size, const boo
     ctx.readBufSize = 1024;
 
     if (!ctx.reader.init(true)) {
-      LOG_ERR("ZIP", "Failed to init inflate reader");
+      LOG_ERR("ZIP", "Failed to init inflate reader (ring buffer allocation failure) for entry '%s'", filename);
       free(fileReadBuffer);
       free(data);
       return nullptr;
@@ -582,7 +582,7 @@ bool ZipFile::readFileToStream(const char* filename, Print& out, const size_t ch
     ctx.readBufSize = chunkSize;
 
     if (!ctx.reader.init(true)) {
-      LOG_ERR("ZIP", "Failed to init inflate reader");
+      LOG_ERR("ZIP", "Failed to init inflate reader (ring buffer allocation failure) for entry '%s'", filename);
       free(outputBuffer);
       free(fileReadBuffer);
       return false;
