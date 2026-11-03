@@ -38,7 +38,22 @@ TEST_CASE("press and release do not consume each other") {
   // These used to share a single bit, so whichever ran first ate the other.
   CHECK(state.wasPressed(kBack));
   CHECK(state.wasReleased(kBack));
-  CHECK(state.isPressed(kBack));
+  // A plain press is a tap: like before the timed harness, it never reads as held.
+  CHECK_FALSE(state.isPressed(kBack));
+}
+
+TEST_CASE("only a timed press reads as held") {
+  State state;
+  REQUIRE(state.inject(kConfirm, 700));
+  CHECK(state.isPressed(kConfirm));
+  CHECK(state.wasPressed(kConfirm));
+  CHECK(state.wasReleased(kConfirm));
+  CHECK(state.getHeldTime(0) == 700);
+
+  state.drain();
+  REQUIRE(state.inject(kConfirm, 0));
+  CHECK_FALSE(state.isPressed(kConfirm));
+  CHECK(state.getHeldTime(0) == 0);
 }
 
 TEST_CASE("drain is the only thing that ends a virtual activation") {

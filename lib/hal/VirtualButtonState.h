@@ -32,7 +32,11 @@ class VirtualButtonState {
     }
 
     const uint8_t bit = static_cast<uint8_t>(1u << buttonIndex);
-    activeMask |= bit;
+    // Only a timed press reads as held: a plain CMD:BTN:<NAME> (heldTimeMs == 0)
+    // keeps the pre-harness contract, where isPressed() reflects physical buttons only.
+    if (heldTimeMs > 0) {
+      activeMask |= bit;
+    }
     pressedMask |= bit;
     releasedMask |= bit;
     heldTime = std::max(heldTime, heldTimeMs);
