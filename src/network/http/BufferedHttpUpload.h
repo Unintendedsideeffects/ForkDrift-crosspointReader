@@ -4,6 +4,7 @@
 #include <WebServer.h>
 
 #include <cstddef>
+#include <memory>
 
 namespace network {
 
@@ -51,7 +52,7 @@ class BufferedHttpUploadSession {
   bool uploadSuccess = false;
   bool targetExisted = false;
   char uploadError[kMaxErrorLen] = {};
-  uint8_t uploadBuffer[kBufferSize] = {};
+  std::unique_ptr<uint8_t[]> uploadBuffer;
   size_t uploadBufferPos = 0;
   unsigned long uploadStartTime = 0;
   unsigned long totalWriteTime = 0;

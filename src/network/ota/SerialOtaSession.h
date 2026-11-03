@@ -4,6 +4,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 
 struct OtaFlashOpsState {
   char lastError[48];
@@ -29,6 +30,7 @@ using SerialOtaReplyFn = void (*)(void* ctx, const char* line);
 class SerialOtaSession {
  public:
   static constexpr unsigned long kIdleTimeoutMs = 30000;
+  static constexpr size_t kDecodeBufferSize = 1536;
 
   bool inProgress() const { return inProgress_; }
   unsigned long lastActivityMs() const { return lastActivityMs_; }
@@ -44,5 +46,5 @@ class SerialOtaSession {
 
   bool inProgress_ = false;
   unsigned long lastActivityMs_ = 0;
-  uint8_t decodeBuffer_[1536] = {};
+  std::unique_ptr<uint8_t[]> decodeBuffer_;
 };

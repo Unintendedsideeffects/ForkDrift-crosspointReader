@@ -15,6 +15,7 @@ void captureReply(void* ctx, const char* line) { static_cast<ReplyCapture*>(ctx)
 
 struct FakeFlashCtx : OtaFlashOpsState {
   std::vector<std::string> callLog;
+  std::vector<uint8_t> writtenBytes;
   bool beginOk = true;
   bool writeOk = true;
   bool endOk = true;
@@ -37,7 +38,7 @@ bool fakeBegin(void* ctx) {
 bool fakeWrite(void* ctx, const uint8_t* data, const size_t len) {
   auto* fake = static_cast<FakeFlashCtx*>(ctx);
   fake->callLog.push_back("write:" + std::to_string(len));
-  (void)data;
+  fake->writtenBytes.insert(fake->writtenBytes.end(), data, data + len);
   if (!fake->writeOk) {
     strncpy(fake->lastError, fake->writeFailReason, sizeof(fake->lastError));
     fake->lastError[sizeof(fake->lastError) - 1] = '\0';
@@ -254,5 +255,31 @@ TEST_CASE("serial OTA non-command returns false with no state change") {
   CHECK_FALSE(result.restartRequested);
   CHECK(replies.lines.empty());
   CHECK(fake.callLog.empty());
+  CHECK_FALSE(session.inProgress());
+}
+
+TEST_CASE("serial OTA session buffers accept full chunks and fresh data after abort") {
+  SerialOtaSession session;
+  FakeFlashCtx fake;
+  ReplyCapture replies;
+  std::vector<uint8_t> fullChunk(SerialOtaSession::kDecodeBufferSize);
+  for (size_t i = 0; i < fullChunk.size(); ++i) {
+    fullChunk[i] = static_cast<uint8_t>(i);
+  }
+
+  runCommand(session, "OTA_BEGIN", fake, replies, 1000);
+  runCommand(session, makeOtaDataCmd(base64Encode(fullChunk.data(), fullChunk.size())), fake, replies, 1100);
+  REQUIRE(replies.lines.back() == "OTA_OK\n");
+  CHECK(fake.writtenBytes == fullChunk);
+  runCommand(session, "OTA_ABORT", fake, replies, 1200);
+  CHECK_FALSE(session.inProgress());
+
+  fake.writtenBytes.clear();
+  const uint8_t nextChunk[] = {9, 8, 7};
+  runCommand(session, "OTA_BEGIN", fake, replies, 1300);
+  runCommand(session, makeOtaDataCmd(base64Encode(nextChunk, sizeof(nextChunk))), fake, replies, 1400);
+  REQUIRE(replies.lines.back() == "OTA_OK\n");
+  CHECK(fake.writtenBytes == std::vector<uint8_t>{9, 8, 7});
+  CHECK(runCommand(session, "OTA_END", fake, replies, 1500).restartRequested);
   CHECK_FALSE(session.inProgress());
 }

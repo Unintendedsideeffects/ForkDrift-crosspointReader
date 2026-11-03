@@ -44,6 +44,7 @@ g++ -std=c++20 -O2 -Wno-narrowing \
   -I"$ROOT_DIR/include" \
   -I"$ROOT_DIR/src" \
   -I"$ROOT_DIR/lib/FsHelpers" \
+  -I"$ROOT_DIR/lib/Memory" \
   -I"$ROOT_DIR/lib/third_party/cpp-httplib" \
   -I"$ARDUINOJSON_DIR" \
   "$ROOT_DIR/test/host_server/main.cpp" \
