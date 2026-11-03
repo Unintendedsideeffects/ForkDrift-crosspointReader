@@ -186,8 +186,13 @@ void BackgroundWifiService::run(const char* ssid, const char* password, const bo
     // Unlike BackgroundWebServer (main loop), this runs on our own task, so blocking here
     // costs nothing but a delayed server start. Wait for any async work the hook started
     // so it gets the contiguous heap before the route-heavy server allocates.
-    while (core::FeatureLifecycle::backgroundStartupDeferred()) {
+    while (!stopRequested && core::FeatureLifecycle::backgroundStartupDeferred()) {
       delay(50);
+    }
+
+    if (stopRequested) {
+      LOG_DBG("BGWIFI", "Startup abandoned: stop requested");
+      goto cleanup;
     }
 
     if (!shelfRefreshAttempted) {
