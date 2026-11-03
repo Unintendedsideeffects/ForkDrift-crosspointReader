@@ -1,0 +1,635 @@
+{
+  "provenance": {
+    "origin": "Pre-Packet 03 hand-edited src/core/features/FeatureCatalog.cpp at commit 029f81a84 (including epub_gif from 86c43e11d and smart_network from 6268128cb)",
+    "legacy_cpp_sha256": "4334b6c2332208e212f22bdd24981cbc1d35b00c6766385b1905715800e82d27"
+  },
+  "entries": [
+    {
+      "key": "bookerly_fonts",
+      "label": "Bookerly Fonts",
+      "enabled": "ENABLE_BOOKERLY_FONTS != 0",
+      "requires_all": [],
+      "requires_any": [],
+      "empty_requires_all_array": false,
+      "owner": "",
+      "category": "",
+      "user_selectable": true
+    },
+    {
+      "key": "notosans_fonts",
+      "label": "NotoSans Fonts",
+      "enabled": "ENABLE_NOTOSANS_FONTS != 0",
+      "requires_all": [],
+      "requires_any": [],
+      "empty_requires_all_array": false,
+      "owner": "",
+      "category": "",
+      "user_selectable": true
+    },
+    {
+      "key": "opendyslexic_fonts",
+      "label": "OpenDyslexic",
+      "enabled": "ENABLE_OPENDYSLEXIC_FONTS != 0",
+      "requires_all": [],
+      "requires_any": [
+        "bookerly_fonts",
+        "notosans_fonts",
+        "lexenddeca_fonts",
+        "bitter_fonts",
+        "chareink_fonts"
+      ],
+      "empty_requires_all_array": false,
+      "owner": "",
+      "category": "",
+      "user_selectable": true
+    },
+    {
+      "key": "lexenddeca_fonts",
+      "label": "Lexend Deca Fonts",
+      "enabled": "ENABLE_LEXENDDECA_FONTS != 0",
+      "requires_all": [],
+      "requires_any": [],
+      "empty_requires_all_array": false,
+      "owner": "",
+      "category": "",
+      "user_selectable": true
+    },
+    {
+      "key": "bitter_fonts",
+      "label": "Bitter Fonts",
+      "enabled": "ENABLE_BITTER_FONTS != 0",
+      "requires_all": [],
+      "requires_any": [],
+      "empty_requires_all_array": false,
+      "owner": "",
+      "category": "",
+      "user_selectable": true
+    },
+    {
+      "key": "chareink_fonts",
+      "label": "Chare Ink Fonts",
+      "enabled": "ENABLE_CHAREINK_FONTS != 0",
+      "requires_all": [],
+      "requires_any": [],
+      "empty_requires_all_array": false,
+      "owner": "",
+      "category": "",
+      "user_selectable": true
+    },
+    {
+      "key": "image_sleep",
+      "label": "Image Sleep",
+      "enabled": "ENABLE_IMAGE_SLEEP != 0",
+      "requires_all": [],
+      "requires_any": [],
+      "empty_requires_all_array": false,
+      "owner": "",
+      "category": "",
+      "user_selectable": true
+    },
+    {
+      "key": "book_images",
+      "label": "Book Images",
+      "enabled": "ENABLE_BOOK_IMAGES != 0",
+      "requires_all": [],
+      "requires_any": [
+        "epub_support",
+        "markdown"
+      ],
+      "empty_requires_all_array": false,
+      "owner": "",
+      "category": "",
+      "user_selectable": true
+    },
+    {
+      "key": "epub_gif",
+      "label": "EPUB GIF Images",
+      "enabled": "ENABLE_EPUB_GIF != 0",
+      "requires_all": [
+        "book_images"
+      ],
+      "requires_any": [],
+      "empty_requires_all_array": false,
+      "owner": "",
+      "category": "",
+      "user_selectable": true
+    },
+    {
+      "key": "markdown",
+      "label": "Markdown",
+      "enabled": "ENABLE_MARKDOWN != 0",
+      "requires_all": [],
+      "requires_any": [],
+      "empty_requires_all_array": false,
+      "owner": "",
+      "category": "",
+      "user_selectable": true
+    },
+    {
+      "key": "integrations",
+      "label": "Integrations",
+      "enabled": "ENABLE_INTEGRATIONS != 0",
+      "requires_all": [],
+      "requires_any": [],
+      "empty_requires_all_array": false,
+      "owner": "",
+      "category": "",
+      "user_selectable": true
+    },
+    {
+      "key": "koreader_sync",
+      "label": "KOReader Sync",
+      "enabled": "ENABLE_KOREADER_SYNC != 0",
+      "requires_all": [
+        "integrations"
+      ],
+      "requires_any": [],
+      "empty_requires_all_array": false,
+      "owner": "",
+      "category": "",
+      "user_selectable": true
+    },
+    {
+      "key": "calibre_sync",
+      "label": "OPDS Support",
+      "enabled": "ENABLE_CALIBRE_SYNC != 0",
+      "requires_all": [
+        "integrations"
+      ],
+      "requires_any": [],
+      "empty_requires_all_array": false,
+      "owner": "",
+      "category": "",
+      "user_selectable": true
+    },
+    {
+      "key": "claude_bridge",
+      "label": "Claude Code Questions",
+      "enabled": "ENABLE_CLAUDE_BRIDGE != 0",
+      "requires_all": [
+        "background_server"
+      ],
+      "requires_any": [],
+      "empty_requires_all_array": false,
+      "owner": "",
+      "category": "",
+      "user_selectable": true
+    },
+    {
+      "key": "background_server",
+      "label": "Background Server",
+      "enabled": "ENABLE_BACKGROUND_SERVER != 0",
+      "requires_all": [],
+      "requires_any": [],
+      "empty_requires_all_array": false,
+      "owner": "",
+      "category": "",
+      "user_selectable": true
+    },
+    {
+      "key": "smart_network",
+      "label": "Smart Network Sessions",
+      "enabled": "ENABLE_SMART_NETWORK != 0",
+      "requires_all": [
+        "background_server"
+      ],
+      "requires_any": [],
+      "empty_requires_all_array": false,
+      "owner": "",
+      "category": "",
+      "user_selectable": true
+    },
+    {
+      "key": "opds",
+      "label": "BookLore Support",
+      "enabled": "ENABLE_OPDS != 0",
+      "requires_all": [
+        "calibre_sync"
+      ],
+      "requires_any": [],
+      "empty_requires_all_array": false,
+      "owner": "",
+      "category": "",
+      "user_selectable": true
+    },
+    {
+      "key": "books_tab_ui",
+      "label": "Books Tab UI",
+      "enabled": "ENABLE_BOOKS_TAB_UI != 0",
+      "requires_all": [
+        "opds"
+      ],
+      "requires_any": [],
+      "empty_requires_all_array": false,
+      "owner": "",
+      "category": "",
+      "user_selectable": true
+    },
+    {
+      "key": "home_media_picker",
+      "label": "Home Media Picker",
+      "enabled": "ENABLE_HOME_MEDIA_PICKER != 0",
+      "requires_all": [],
+      "requires_any": [],
+      "empty_requires_all_array": false,
+      "owner": "",
+      "category": "",
+      "user_selectable": true
+    },
+    {
+      "key": "pokemon_wallpaper_plugin",
+      "label": "Pokemon Wallpaper",
+      "enabled": "ENABLE_POKEMON_WALLPAPER_PLUGIN != 0",
+      "requires_all": [
+        "image_sleep"
+      ],
+      "requires_any": [],
+      "empty_requires_all_array": false,
+      "owner": "",
+      "category": "",
+      "user_selectable": true
+    },
+    {
+      "key": "pokemon_party",
+      "label": "Pokemon Party",
+      "enabled": "ENABLE_POKEMON_PARTY != 0",
+      "requires_all": [],
+      "requires_any": [],
+      "empty_requires_all_array": true,
+      "owner": "",
+      "category": "",
+      "user_selectable": true
+    },
+    {
+      "key": "web_wallpaper_plugin",
+      "label": "Web Wallpaper",
+      "enabled": "ENABLE_WEB_WALLPAPER_PLUGIN != 0",
+      "requires_all": [],
+      "requires_any": [],
+      "empty_requires_all_array": false,
+      "owner": "",
+      "category": "",
+      "user_selectable": true
+    },
+    {
+      "key": "anki_support",
+      "label": "Anki Support",
+      "enabled": "ENABLE_ANKI_SUPPORT != 0",
+      "requires_all": [
+        "text_selection"
+      ],
+      "requires_any": [],
+      "empty_requires_all_array": false,
+      "owner": "",
+      "category": "",
+      "user_selectable": true
+    },
+    {
+      "key": "text_selection",
+      "label": "Text Selection",
+      "enabled": "ENABLE_TEXT_SELECTION != 0",
+      "requires_all": [
+        "epub_support"
+      ],
+      "requires_any": [],
+      "empty_requires_all_array": false,
+      "owner": "",
+      "category": "",
+      "user_selectable": true
+    },
+    {
+      "key": "annotations",
+      "label": "Annotations",
+      "enabled": "ENABLE_ANNOTATIONS != 0",
+      "requires_all": [
+        "text_selection"
+      ],
+      "requires_any": [],
+      "empty_requires_all_array": false,
+      "owner": "",
+      "category": "",
+      "user_selectable": true
+    },
+    {
+      "key": "per_book_settings",
+      "label": "Per-Book Settings",
+      "enabled": "ENABLE_PER_BOOK_SETTINGS != 0",
+      "requires_all": [
+        "epub_support"
+      ],
+      "requires_any": [],
+      "empty_requires_all_array": false,
+      "owner": "",
+      "category": "",
+      "user_selectable": true
+    },
+    {
+      "key": "trmnl_switch",
+      "label": "TRMNL Switch",
+      "enabled": "ENABLE_TRMNL_SWITCH != 0",
+      "requires_all": [],
+      "requires_any": [],
+      "empty_requires_all_array": false,
+      "owner": "",
+      "category": "",
+      "user_selectable": true
+    },
+    {
+      "key": "terminus_sleep",
+      "label": "Terminus Sleep Screen",
+      "enabled": "ENABLE_TERMINUS_SLEEP != 0",
+      "requires_all": [
+        "background_server"
+      ],
+      "requires_any": [],
+      "empty_requires_all_array": false,
+      "owner": "",
+      "category": "",
+      "user_selectable": true
+    },
+    {
+      "key": "epub_support",
+      "label": "EPUB Support",
+      "enabled": "ENABLE_EPUB_SUPPORT != 0",
+      "requires_all": [],
+      "requires_any": [],
+      "empty_requires_all_array": false,
+      "owner": "",
+      "category": "",
+      "user_selectable": true
+    },
+    {
+      "key": "hyphenation",
+      "label": "Hyphenation",
+      "enabled": "ENABLE_HYPHENATION != 0",
+      "requires_all": [
+        "epub_support"
+      ],
+      "requires_any": [],
+      "empty_requires_all_array": false,
+      "owner": "",
+      "category": "",
+      "user_selectable": true
+    },
+    {
+      "key": "xtc_support",
+      "label": "XTC Support",
+      "enabled": "ENABLE_XTC_SUPPORT != 0",
+      "requires_all": [],
+      "requires_any": [],
+      "empty_requires_all_array": false,
+      "owner": "",
+      "category": "",
+      "user_selectable": true
+    },
+    {
+      "key": "lyra_theme",
+      "label": "Lyra Theme",
+      "enabled": "ENABLE_LYRA_THEME != 0",
+      "requires_all": [
+        "home_media_picker"
+      ],
+      "requires_any": [],
+      "empty_requires_all_array": false,
+      "owner": "",
+      "category": "",
+      "user_selectable": true
+    },
+    {
+      "key": "minimal_theme",
+      "label": "Minimal Theme",
+      "enabled": "ENABLE_MINIMAL_THEME != 0",
+      "requires_all": [
+        "home_media_picker"
+      ],
+      "requires_any": [],
+      "empty_requires_all_array": false,
+      "owner": "",
+      "category": "",
+      "user_selectable": true
+    },
+    {
+      "key": "flow_theme",
+      "label": "Flow Theme (disabled pending rework)",
+      "enabled": "ENABLE_FLOW_THEME != 0",
+      "requires_all": [
+        "home_media_picker"
+      ],
+      "requires_any": [],
+      "empty_requires_all_array": false,
+      "owner": "",
+      "category": "",
+      "user_selectable": true
+    },
+    {
+      "key": "focus_reading",
+      "label": "Focus Reading",
+      "enabled": "ENABLE_FOCUS_READING != 0",
+      "requires_all": [],
+      "requires_any": [
+        "epub_support",
+        "markdown"
+      ],
+      "empty_requires_all_array": false,
+      "owner": "",
+      "category": "",
+      "user_selectable": true
+    },
+    {
+      "key": "guide_dots",
+      "label": "Guide Dots",
+      "enabled": "ENABLE_GUIDE_DOTS != 0",
+      "requires_all": [],
+      "requires_any": [
+        "epub_support",
+        "markdown"
+      ],
+      "empty_requires_all_array": false,
+      "owner": "",
+      "category": "",
+      "user_selectable": true
+    },
+    {
+      "key": "bookmarks",
+      "label": "Bookmarks",
+      "enabled": "ENABLE_BOOKMARKS != 0",
+      "requires_all": [],
+      "requires_any": [],
+      "empty_requires_all_array": false,
+      "owner": "",
+      "category": "",
+      "user_selectable": true
+    },
+    {
+      "key": "reading_stats",
+      "label": "Reading Stats",
+      "enabled": "ENABLE_READING_STATS != 0",
+      "requires_all": [],
+      "requires_any": [],
+      "empty_requires_all_array": false,
+      "owner": "",
+      "category": "",
+      "user_selectable": true
+    },
+    {
+      "key": "ota_updates",
+      "label": "OTA Updates",
+      "enabled": "ENABLE_OTA_UPDATES != 0",
+      "requires_all": [],
+      "requires_any": [],
+      "empty_requires_all_array": false,
+      "owner": "",
+      "category": "",
+      "user_selectable": true
+    },
+    {
+      "key": "todo_planner",
+      "label": "Todo Planner",
+      "enabled": "ENABLE_TODO_PLANNER != 0",
+      "requires_all": [],
+      "requires_any": [],
+      "empty_requires_all_array": false,
+      "owner": "",
+      "category": "",
+      "user_selectable": true
+    },
+    {
+      "key": "notes",
+      "label": "Notes",
+      "enabled": "ENABLE_NOTES != 0",
+      "requires_all": [],
+      "requires_any": [],
+      "empty_requires_all_array": false,
+      "owner": "",
+      "category": "",
+      "user_selectable": true
+    },
+    {
+      "key": "dark_mode",
+      "label": "Dark Mode",
+      "enabled": "ENABLE_DARK_MODE != 0",
+      "requires_all": [],
+      "requires_any": [],
+      "empty_requires_all_array": false,
+      "owner": "",
+      "category": "",
+      "user_selectable": true
+    },
+    {
+      "key": "visual_cover_picker",
+      "label": "Visual Cover Picker",
+      "enabled": "ENABLE_VISUAL_COVER_PICKER != 0",
+      "requires_all": [],
+      "requires_any": [],
+      "empty_requires_all_array": false,
+      "owner": "",
+      "category": "",
+      "user_selectable": true
+    },
+    {
+      "key": "ble_wifi_provisioning",
+      "label": "BLE WiFi Provisioning",
+      "enabled": "ENABLE_BLE_WIFI_PROVISIONING != 0",
+      "requires_all": [
+        "web_wifi_setup"
+      ],
+      "requires_any": [],
+      "empty_requires_all_array": false,
+      "owner": "",
+      "category": "",
+      "user_selectable": true
+    },
+    {
+      "key": "user_fonts",
+      "label": "User Fonts",
+      "enabled": "false",
+      "requires_all": [],
+      "requires_any": [],
+      "empty_requires_all_array": false,
+      "owner": "",
+      "category": "",
+      "user_selectable": true
+    },
+    {
+      "key": "web_wifi_setup",
+      "label": "Web WiFi Setup",
+      "enabled": "ENABLE_WEB_WIFI_SETUP != 0",
+      "requires_all": [],
+      "requires_any": [],
+      "empty_requires_all_array": false,
+      "owner": "",
+      "category": "",
+      "user_selectable": true
+    },
+    {
+      "key": "remote_keyboard_input",
+      "label": "Remote Keyboard Input",
+      "enabled": "ENABLE_REMOTE_KEYBOARD_INPUT != 0",
+      "requires_all": [],
+      "requires_any": [],
+      "empty_requires_all_array": false,
+      "owner": "",
+      "category": "",
+      "user_selectable": true
+    },
+    {
+      "key": "global_status_bar",
+      "label": "Global Status Bar",
+      "enabled": "ENABLE_GLOBAL_STATUS_BAR != 0",
+      "requires_all": [],
+      "requires_any": [],
+      "empty_requires_all_array": false,
+      "owner": "",
+      "category": "",
+      "user_selectable": true
+    },
+    {
+      "key": "global_landscape",
+      "label": "Global Landscape",
+      "enabled": "ENABLE_GLOBAL_LANDSCAPE != 0",
+      "requires_all": [],
+      "requires_any": [],
+      "empty_requires_all_array": false,
+      "owner": "",
+      "category": "",
+      "user_selectable": true
+    },
+    {
+      "key": "wifi_clock",
+      "label": "WiFi Clock",
+      "enabled": "ENABLE_WIFI_CLOCK != 0",
+      "requires_all": [],
+      "requires_any": [],
+      "empty_requires_all_array": false,
+      "owner": "",
+      "category": "",
+      "user_selectable": true
+    },
+    {
+      "key": "roman_clock_sleep",
+      "label": "Roman Clock Sleep Screen",
+      "enabled": "ENABLE_ROMAN_CLOCK_SLEEP != 0",
+      "requires_all": [
+        "wifi_clock"
+      ],
+      "requires_any": [],
+      "empty_requires_all_array": false,
+      "owner": "",
+      "category": "",
+      "user_selectable": true
+    },
+    {
+      "key": "haiku_clock_sleep",
+      "label": "Haiku Clock Sleep Screen",
+      "enabled": "ENABLE_HAIKU_CLOCK != 0",
+      "requires_all": [
+        "wifi_clock"
+      ],
+      "requires_any": [],
+      "empty_requires_all_array": false,
+      "owner": "",
+      "category": "",
+      "user_selectable": true
+    }
+  ]
+}

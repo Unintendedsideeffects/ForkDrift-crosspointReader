@@ -275,3 +275,34 @@ def test_invalid_schema_version():
     }
     with pytest.raises(ValueError, match="Unsupported schema_version: 99"):
         FeatureManifest(manifest_dict)
+
+
+def test_pre_packet03_cpp_byte_parity_and_drift():
+    from generate_feature_artifacts import (
+        CATALOG_OUTPUT,
+        FLAGS_OUTPUT,
+        generate_outputs,
+        strip_generated_banner,
+    )
+
+    repo_root = Path(__file__).parent.parent
+    pre_yaml = repo_root / "test/fixtures/pre_packet03_features.yaml"
+    pre_flags = repo_root / "test/fixtures/pre_packet03_FeatureFlags.h"
+    pre_catalog = repo_root / "test/fixtures/pre_packet03_FeatureCatalog.cpp"
+
+    pre_manifest = load_manifest(pre_yaml)
+    pre_outputs = generate_outputs(pre_manifest, include_generated_banner=False)
+    assert pre_outputs[FLAGS_OUTPUT] == pre_flags.read_bytes()
+    assert pre_outputs[CATALOG_OUTPUT] == pre_catalog.read_bytes()
+
+    live_manifest = load_manifest()
+    live_outputs = generate_outputs(live_manifest)
+    assert (repo_root / FLAGS_OUTPUT).read_bytes() == live_outputs[FLAGS_OUTPUT]
+    assert (repo_root / CATALOG_OUTPUT).read_bytes() == live_outputs[CATALOG_OUTPUT]
+
+    if (repo_root / "config/features.yaml").read_bytes() == pre_yaml.read_bytes():
+        live_flags_body = strip_generated_banner((repo_root / FLAGS_OUTPUT).read_text(encoding="utf-8")).encode("utf-8")
+        live_catalog_body = strip_generated_banner((repo_root / CATALOG_OUTPUT).read_text(encoding="utf-8")).encode("utf-8")
+        assert live_flags_body == pre_flags.read_bytes()
+        assert live_catalog_body == pre_catalog.read_bytes()
+

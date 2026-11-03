@@ -197,6 +197,20 @@ def test_feature_artifact_check_detects_stale_output(tmp_path):
     assert check.returncode != 0
     assert "docs/configurator/features.generated.js" in check.stdout
 
+    # Restore JS and verify drift detection on generated C++ headers
+    generated = subprocess.run(command, cwd=root, capture_output=True, text=True)
+    assert generated.returncode == 0, generated.stderr + generated.stdout
+    flags_path = tmp_path / "include/FeatureFlags.h"
+    flags_path.write_text(flags_path.read_text() + "// drift\n")
+    check_flags = subprocess.run(
+        [*command, "--check"],
+        cwd=root,
+        capture_output=True,
+        text=True,
+    )
+    assert check_flags.returncode != 0
+    assert "include/FeatureFlags.h" in check_flags.stdout
+
 
 def test_configurator_does_not_accept_removed_extended_fonts_query_alias():
     root = Path(__file__).resolve().parents[1]

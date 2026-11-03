@@ -1,0 +1,545 @@
+#pragma once
+
+// Central source of truth for compile-time feature toggles.
+// Build flags (e.g. -DENABLE_MARKDOWN=0) override these defaults.
+
+#ifdef ENABLE_BOOKERLY_FONTS
+#define FEATURE_OVERRIDE_ENABLE_BOOKERLY_FONTS 1
+#else
+#define FEATURE_OVERRIDE_ENABLE_BOOKERLY_FONTS 0
+#endif
+
+#ifdef ENABLE_NOTOSANS_FONTS
+#define FEATURE_OVERRIDE_ENABLE_NOTOSANS_FONTS 1
+#else
+#define FEATURE_OVERRIDE_ENABLE_NOTOSANS_FONTS 0
+#endif
+
+#ifdef ENABLE_OPENDYSLEXIC_FONTS
+#define FEATURE_OVERRIDE_ENABLE_OPENDYSLEXIC_FONTS 1
+#else
+#define FEATURE_OVERRIDE_ENABLE_OPENDYSLEXIC_FONTS 0
+#endif
+
+#ifdef ENABLE_ROMAN_CLOCK_SLEEP
+#define FEATURE_OVERRIDE_ENABLE_ROMAN_CLOCK_SLEEP 1
+#else
+#define FEATURE_OVERRIDE_ENABLE_ROMAN_CLOCK_SLEEP 0
+#endif
+
+#ifdef ENABLE_HAIKU_CLOCK
+#define FEATURE_OVERRIDE_ENABLE_HAIKU_CLOCK 1
+#else
+#define FEATURE_OVERRIDE_ENABLE_HAIKU_CLOCK 0
+#endif
+
+#ifdef ENABLE_REMOTE_CONTROL
+#define FEATURE_OVERRIDE_ENABLE_REMOTE_CONTROL 1
+#else
+#define FEATURE_OVERRIDE_ENABLE_REMOTE_CONTROL 0
+#endif
+
+#ifdef ENABLE_REMOTE_KEYBOARD_INPUT
+#define FEATURE_OVERRIDE_ENABLE_REMOTE_KEYBOARD_INPUT 1
+#else
+#define FEATURE_OVERRIDE_ENABLE_REMOTE_KEYBOARD_INPUT 0
+#endif
+
+#ifdef ENABLE_MARKDOWN
+#define FEATURE_OVERRIDE_ENABLE_MARKDOWN 1
+#else
+#define FEATURE_OVERRIDE_ENABLE_MARKDOWN 0
+#endif
+
+#ifdef ENABLE_NOTES
+#define FEATURE_OVERRIDE_ENABLE_NOTES 1
+#else
+#define FEATURE_OVERRIDE_ENABLE_NOTES 0
+#endif
+
+#ifdef ENABLE_INTEGRATIONS
+#define FEATURE_OVERRIDE_ENABLE_INTEGRATIONS 1
+#else
+#define FEATURE_OVERRIDE_ENABLE_INTEGRATIONS 0
+#endif
+
+#ifdef ENABLE_KOREADER_SYNC
+#define FEATURE_OVERRIDE_ENABLE_KOREADER_SYNC 1
+#else
+#define FEATURE_OVERRIDE_ENABLE_KOREADER_SYNC 0
+#endif
+
+#ifdef ENABLE_CALIBRE_SYNC
+#define FEATURE_OVERRIDE_ENABLE_CALIBRE_SYNC 1
+#else
+#define FEATURE_OVERRIDE_ENABLE_CALIBRE_SYNC 0
+#endif
+
+#ifdef ENABLE_OPDS
+#define FEATURE_OVERRIDE_ENABLE_OPDS 1
+#else
+#define FEATURE_OVERRIDE_ENABLE_OPDS 0
+#endif
+
+#ifdef ENABLE_BOOKS_TAB_UI
+#define FEATURE_OVERRIDE_ENABLE_BOOKS_TAB_UI 1
+#else
+#define FEATURE_OVERRIDE_ENABLE_BOOKS_TAB_UI 0
+#endif
+
+#ifdef ENABLE_EPUB_SUPPORT
+#define FEATURE_OVERRIDE_ENABLE_EPUB_SUPPORT 1
+#else
+#define FEATURE_OVERRIDE_ENABLE_EPUB_SUPPORT 0
+#endif
+
+#ifdef ENABLE_HYPHENATION
+#define FEATURE_OVERRIDE_ENABLE_HYPHENATION 1
+#else
+#define FEATURE_OVERRIDE_ENABLE_HYPHENATION 0
+#endif
+
+#ifdef ENABLE_BOOK_IMAGES
+#define FEATURE_OVERRIDE_ENABLE_BOOK_IMAGES 1
+#else
+#define FEATURE_OVERRIDE_ENABLE_BOOK_IMAGES 0
+#endif
+
+#ifdef ENABLE_EPUB_GIF
+#define FEATURE_OVERRIDE_ENABLE_EPUB_GIF 1
+#else
+#define FEATURE_OVERRIDE_ENABLE_EPUB_GIF 0
+#endif
+
+#ifdef ENABLE_POKEMON_WALLPAPER_PLUGIN
+#define FEATURE_OVERRIDE_ENABLE_POKEMON_WALLPAPER_PLUGIN 1
+#else
+#define FEATURE_OVERRIDE_ENABLE_POKEMON_WALLPAPER_PLUGIN 0
+#endif
+
+#ifdef ENABLE_POKEMON_PARTY
+#define FEATURE_OVERRIDE_ENABLE_POKEMON_PARTY 1
+#else
+#define FEATURE_OVERRIDE_ENABLE_POKEMON_PARTY 0
+#endif
+
+#ifdef ENABLE_FOCUS_READING
+#define FEATURE_OVERRIDE_ENABLE_FOCUS_READING 1
+#else
+#define FEATURE_OVERRIDE_ENABLE_FOCUS_READING 0
+#endif
+
+#ifdef ENABLE_GUIDE_DOTS
+#define FEATURE_OVERRIDE_ENABLE_GUIDE_DOTS 1
+#else
+#define FEATURE_OVERRIDE_ENABLE_GUIDE_DOTS 0
+#endif
+
+#ifdef ENABLE_BOOKMARKS
+#define FEATURE_OVERRIDE_ENABLE_BOOKMARKS 1
+#else
+#define FEATURE_OVERRIDE_ENABLE_BOOKMARKS 0
+#endif
+
+#ifdef ENABLE_GLOBAL_LANDSCAPE
+#define FEATURE_OVERRIDE_ENABLE_GLOBAL_LANDSCAPE 1
+#else
+#define FEATURE_OVERRIDE_ENABLE_GLOBAL_LANDSCAPE 0
+#endif
+
+#ifdef ENABLE_DOUBLE_TAP_ACTION
+#define FEATURE_OVERRIDE_ENABLE_DOUBLE_TAP_ACTION 1
+#else
+#define FEATURE_OVERRIDE_ENABLE_DOUBLE_TAP_ACTION 0
+#endif
+
+#ifndef ENABLE_BOOKERLY_FONTS
+#define ENABLE_BOOKERLY_FONTS 1
+#endif
+
+#ifndef ENABLE_NOTOSANS_FONTS
+#define ENABLE_NOTOSANS_FONTS 0
+#endif
+
+#ifndef ENABLE_OPENDYSLEXIC_FONTS
+#define ENABLE_OPENDYSLEXIC_FONTS 0
+#endif
+
+#ifndef ENABLE_LEXENDDECA_FONTS
+#define ENABLE_LEXENDDECA_FONTS 0
+#endif
+
+#ifndef ENABLE_BITTER_FONTS
+#define ENABLE_BITTER_FONTS 0
+#endif
+
+#ifndef ENABLE_CHAREINK_FONTS
+#define ENABLE_CHAREINK_FONTS 0
+#endif
+
+#ifndef ENABLE_IMAGE_SLEEP
+#define ENABLE_IMAGE_SLEEP 1
+#endif
+
+// Allowed sleep-image extensions, gated by decoder availability.
+// PNG/JPEG decoders are not linked when ENABLE_IMAGE_SLEEP=0 — only .bmp is
+// valid. Code that needs this list should use the macro rather than repeating
+// the ENABLE_IMAGE_SLEEP guard outside an approved location.
+#if ENABLE_IMAGE_SLEEP
+#define SLEEP_IMAGE_ALLOWED_EXTS {".bmp", ".png", ".jpg", ".jpeg"}
+#else
+#define SLEEP_IMAGE_ALLOWED_EXTS {".bmp"}
+#endif
+
+#ifndef ENABLE_BOOK_IMAGES
+#define ENABLE_BOOK_IMAGES 1
+#endif
+
+#ifndef ENABLE_EPUB_GIF
+#define ENABLE_EPUB_GIF 0
+#endif
+
+#ifndef ENABLE_MARKDOWN
+#define ENABLE_MARKDOWN 1
+#endif
+
+#ifndef ENABLE_INTEGRATIONS
+#define ENABLE_INTEGRATIONS 0
+#endif
+
+#ifndef ENABLE_KOREADER_SYNC
+#define ENABLE_KOREADER_SYNC 0
+#endif
+
+#ifndef ENABLE_CALIBRE_SYNC
+#define ENABLE_CALIBRE_SYNC 0
+#endif
+
+#ifndef ENABLE_BACKGROUND_SERVER
+#define ENABLE_BACKGROUND_SERVER 1
+#endif
+
+#ifndef ENABLE_SMART_NETWORK
+#define ENABLE_SMART_NETWORK 1
+#endif
+
+// BookLore OPDS support is coupled to OPDS Support (ENABLE_CALIBRE_SYNC).
+#ifndef ENABLE_OPDS
+#define ENABLE_OPDS 0
+#endif
+
+// Phase 2 Books tab container. It is deliberately opt-in until the operator
+// completes the dual-state build and simulator/device validation.
+#ifndef ENABLE_BOOKS_TAB_UI
+#define ENABLE_BOOKS_TAB_UI 0
+#endif
+
+#ifndef ENABLE_HOME_MEDIA_PICKER
+#define ENABLE_HOME_MEDIA_PICKER 1
+#endif
+
+#ifndef ENABLE_POKEMON_WALLPAPER_PLUGIN
+#define ENABLE_POKEMON_WALLPAPER_PLUGIN 1
+#endif
+
+#ifndef ENABLE_POKEMON_PARTY
+#define ENABLE_POKEMON_PARTY 1
+#endif
+
+#ifndef ENABLE_WEB_WALLPAPER_PLUGIN
+#define ENABLE_WEB_WALLPAPER_PLUGIN 0
+#endif
+
+#ifndef ENABLE_ANKI_SUPPORT
+#define ENABLE_ANKI_SUPPORT 0
+#endif
+
+// In-reader text selection (highlight cursor + dictionary/Anki/notes actions).
+#ifndef ENABLE_TEXT_SELECTION
+#define ENABLE_TEXT_SELECTION 1
+#endif
+
+// Persistent highlights created from text selection, rendered on the page.
+// Inspired by Inx (github.com/obijuankenobiii/inx, MIT).
+#ifndef ENABLE_ANNOTATIONS
+#define ENABLE_ANNOTATIONS 1
+#endif
+
+// Per-book reader settings overrides. Inspired by Inx.
+#ifndef ENABLE_PER_BOOK_SETTINGS
+#define ENABLE_PER_BOOK_SETTINGS 1
+#endif
+
+#ifndef ENABLE_LUA_PLUGINS
+#define ENABLE_LUA_PLUGINS 0
+#endif
+
+// Claude Code question terminal: a short-lived AskUserQuestion hook pushes
+// multiple-choice prompts to the X4 and returns the selected answers. No host
+// daemon, prompt entry, or transcript.
+#ifndef ENABLE_CLAUDE_BRIDGE
+#define ENABLE_CLAUDE_BRIDGE 0
+#endif
+
+#ifndef ENABLE_FLOW_THEME
+#define ENABLE_FLOW_THEME 0
+#endif
+
+#ifndef ENABLE_TRMNL_SWITCH
+#define ENABLE_TRMNL_SWITCH 0
+#endif
+
+// Terminus (TRMNL BYOS) integration: credential store web setup page and
+// sleep-screen image polling. Independent of ENABLE_TRMNL_SWITCH, which only
+// gates the boot-partition switch into a co-installed TRMNL firmware.
+#ifndef ENABLE_TERMINUS_SLEEP
+#define ENABLE_TERMINUS_SLEEP 0
+#endif
+
+#ifndef ENABLE_EPUB_SUPPORT
+#define ENABLE_EPUB_SUPPORT 1
+#endif
+
+#ifndef ENABLE_HYPHENATION
+#define ENABLE_HYPHENATION 1
+#endif
+
+#ifndef ENABLE_XTC_SUPPORT
+#define ENABLE_XTC_SUPPORT 1
+#endif
+
+#ifndef ENABLE_LYRA_THEME
+#define ENABLE_LYRA_THEME 1
+#endif
+
+#ifndef ENABLE_OTA_UPDATES
+#define ENABLE_OTA_UPDATES 1
+#endif
+
+#ifndef ENABLE_TODO_PLANNER
+#define ENABLE_TODO_PLANNER 1
+#endif
+
+#ifndef ENABLE_NOTES
+#define ENABLE_NOTES 1
+#endif
+
+#ifndef ENABLE_DARK_MODE
+#define ENABLE_DARK_MODE 1
+#endif
+
+#ifndef ENABLE_VISUAL_COVER_PICKER
+#define ENABLE_VISUAL_COVER_PICKER 1
+#endif
+
+#ifndef ENABLE_BLE_WIFI_PROVISIONING
+#define ENABLE_BLE_WIFI_PROVISIONING 1
+#endif
+
+#ifndef ENABLE_WEB_WIFI_SETUP
+#define ENABLE_WEB_WIFI_SETUP 1
+#endif
+
+#ifndef ENABLE_REMOTE_CONTROL
+#define ENABLE_REMOTE_CONTROL 1
+#endif
+
+#ifndef ENABLE_REMOTE_KEYBOARD_INPUT
+#define ENABLE_REMOTE_KEYBOARD_INPUT 1
+#endif
+
+#ifndef ENABLE_GLOBAL_STATUS_BAR
+#define ENABLE_GLOBAL_STATUS_BAR 1
+#endif
+
+#ifndef ENABLE_GLOBAL_LANDSCAPE
+#define ENABLE_GLOBAL_LANDSCAPE 0
+#endif
+
+#ifndef ENABLE_DOUBLE_TAP_ACTION
+#define ENABLE_DOUBLE_TAP_ACTION 1
+#endif
+
+#ifndef ENABLE_WIFI_CLOCK
+#define ENABLE_WIFI_CLOCK 1
+#endif
+
+#ifndef ENABLE_ROMAN_CLOCK_SLEEP
+#define ENABLE_ROMAN_CLOCK_SLEEP 1
+#endif
+
+#ifndef ENABLE_HAIKU_CLOCK
+#define ENABLE_HAIKU_CLOCK 1
+#endif
+
+#ifndef ENABLE_READING_STATS
+#define ENABLE_READING_STATS 1
+#endif
+
+#ifndef ENABLE_MINIMAL_THEME
+#define ENABLE_MINIMAL_THEME 1
+#endif
+
+#ifndef ENABLE_FOCUS_READING
+#define ENABLE_FOCUS_READING 1
+#endif
+
+#ifndef ENABLE_GUIDE_DOTS
+#define ENABLE_GUIDE_DOTS 1
+#endif
+
+#ifndef ENABLE_BOOKMARKS
+#define ENABLE_BOOKMARKS 1
+#endif
+
+// Enforce downstream dependencies at compile time.
+#if !ENABLE_INTEGRATIONS && FEATURE_OVERRIDE_ENABLE_KOREADER_SYNC && ENABLE_KOREADER_SYNC
+#error "ENABLE_KOREADER_SYNC requires ENABLE_INTEGRATIONS=1"
+#endif
+
+#if !ENABLE_INTEGRATIONS && FEATURE_OVERRIDE_ENABLE_CALIBRE_SYNC && ENABLE_CALIBRE_SYNC
+#error "ENABLE_CALIBRE_SYNC requires ENABLE_INTEGRATIONS=1"
+#endif
+
+#if !ENABLE_CALIBRE_SYNC && FEATURE_OVERRIDE_ENABLE_OPDS && ENABLE_OPDS
+#error "ENABLE_OPDS requires ENABLE_CALIBRE_SYNC=1"
+#endif
+
+#if !ENABLE_OPDS && FEATURE_OVERRIDE_ENABLE_BOOKS_TAB_UI && ENABLE_BOOKS_TAB_UI
+#error "ENABLE_BOOKS_TAB_UI requires ENABLE_OPDS=1"
+#endif
+
+#if !ENABLE_INTEGRATIONS
+#undef ENABLE_KOREADER_SYNC
+#define ENABLE_KOREADER_SYNC 0
+#undef ENABLE_CALIBRE_SYNC
+#define ENABLE_CALIBRE_SYNC 0
+#endif
+
+#if ENABLE_CALIBRE_SYNC
+#undef ENABLE_OPDS
+#define ENABLE_OPDS 1
+#else
+#undef ENABLE_OPDS
+#define ENABLE_OPDS 0
+#endif
+
+#if !ENABLE_EPUB_SUPPORT && FEATURE_OVERRIDE_ENABLE_HYPHENATION && ENABLE_HYPHENATION
+#error "ENABLE_HYPHENATION requires ENABLE_EPUB_SUPPORT=1"
+#endif
+
+#if !ENABLE_EPUB_SUPPORT
+#undef ENABLE_HYPHENATION
+#define ENABLE_HYPHENATION 0
+#endif
+
+#if !ENABLE_EPUB_SUPPORT && !ENABLE_MARKDOWN && FEATURE_OVERRIDE_ENABLE_BOOK_IMAGES && ENABLE_BOOK_IMAGES
+#error "ENABLE_BOOK_IMAGES requires ENABLE_EPUB_SUPPORT=1 or ENABLE_MARKDOWN=1"
+#endif
+
+// Remote keyboard input rides on the remote control HTTP/USB session plumbing,
+// so it cannot be compiled in when remote control is gated out (matches the
+// requires=['remote_control'] dependency declared in generate_build_config.py).
+#if !ENABLE_REMOTE_CONTROL && FEATURE_OVERRIDE_ENABLE_REMOTE_KEYBOARD_INPUT && ENABLE_REMOTE_KEYBOARD_INPUT
+#error "ENABLE_REMOTE_KEYBOARD_INPUT requires ENABLE_REMOTE_CONTROL=1"
+#endif
+
+#if !ENABLE_REMOTE_CONTROL
+#undef ENABLE_REMOTE_KEYBOARD_INPUT
+#define ENABLE_REMOTE_KEYBOARD_INPUT 0
+#endif
+
+#if !ENABLE_EPUB_SUPPORT && !ENABLE_MARKDOWN
+#undef ENABLE_BOOK_IMAGES
+#define ENABLE_BOOK_IMAGES 0
+#endif
+
+#if !ENABLE_BOOK_IMAGES && FEATURE_OVERRIDE_ENABLE_EPUB_GIF && ENABLE_EPUB_GIF
+#error "ENABLE_EPUB_GIF requires ENABLE_BOOK_IMAGES=1"
+#endif
+
+#if !ENABLE_BOOK_IMAGES
+#undef ENABLE_EPUB_GIF
+#define ENABLE_EPUB_GIF 0
+#endif
+
+// Text selection reads the EPUB page layout; without EPUB support there is
+// nothing to select from, so it auto-disables rather than erroring.
+#if !ENABLE_EPUB_SUPPORT
+#undef ENABLE_TEXT_SELECTION
+#define ENABLE_TEXT_SELECTION 0
+#endif
+
+#if !ENABLE_EPUB_SUPPORT
+#undef ENABLE_PER_BOOK_SETTINGS
+#define ENABLE_PER_BOOK_SETTINGS 0
+#endif
+
+// Annotations are created and rendered through the selection machinery.
+#if !ENABLE_TEXT_SELECTION
+#undef ENABLE_ANNOTATIONS
+#define ENABLE_ANNOTATIONS 0
+#endif
+
+// OpenDyslexic only covers Latin + basic punctuation. A full-charset font must
+// also be enabled so the renderer has a fallback for Unicode content.
+#if !ENABLE_BOOKERLY_FONTS && !ENABLE_NOTOSANS_FONTS && !ENABLE_LEXENDDECA_FONTS && !ENABLE_BITTER_FONTS && \
+    !ENABLE_CHAREINK_FONTS && FEATURE_OVERRIDE_ENABLE_OPENDYSLEXIC_FONTS && ENABLE_OPENDYSLEXIC_FONTS
+#error \
+    "ENABLE_OPENDYSLEXIC_FONTS requires at least one full-charset font (BOOKERLY, NOTOSANS, LEXENDDECA, BITTER, or CHAREINK)"
+#endif
+
+#if !ENABLE_BOOKERLY_FONTS && !ENABLE_NOTOSANS_FONTS && !ENABLE_LEXENDDECA_FONTS && !ENABLE_BITTER_FONTS && \
+    !ENABLE_CHAREINK_FONTS
+#undef ENABLE_OPENDYSLEXIC_FONTS
+#define ENABLE_OPENDYSLEXIC_FONTS 0
+#endif
+
+#if !ENABLE_WIFI_CLOCK && FEATURE_OVERRIDE_ENABLE_ROMAN_CLOCK_SLEEP && ENABLE_ROMAN_CLOCK_SLEEP
+#error "ENABLE_ROMAN_CLOCK_SLEEP requires ENABLE_WIFI_CLOCK=1"
+#endif
+
+#if !ENABLE_WIFI_CLOCK && FEATURE_OVERRIDE_ENABLE_HAIKU_CLOCK && ENABLE_HAIKU_CLOCK
+#error "ENABLE_HAIKU_CLOCK requires ENABLE_WIFI_CLOCK=1"
+#endif
+
+// Focus reading and guide dots require a text renderer (EPUB or Markdown).
+#if !ENABLE_EPUB_SUPPORT && !ENABLE_MARKDOWN && FEATURE_OVERRIDE_ENABLE_FOCUS_READING && ENABLE_FOCUS_READING
+#error "ENABLE_FOCUS_READING requires ENABLE_EPUB_SUPPORT=1 or ENABLE_MARKDOWN=1"
+#endif
+
+#if !ENABLE_EPUB_SUPPORT && !ENABLE_MARKDOWN
+#undef ENABLE_FOCUS_READING
+#define ENABLE_FOCUS_READING 0
+#endif
+
+#if !ENABLE_EPUB_SUPPORT && !ENABLE_MARKDOWN && FEATURE_OVERRIDE_ENABLE_GUIDE_DOTS && ENABLE_GUIDE_DOTS
+#error "ENABLE_GUIDE_DOTS requires ENABLE_EPUB_SUPPORT=1 or ENABLE_MARKDOWN=1"
+#endif
+
+#if !ENABLE_EPUB_SUPPORT && !ENABLE_MARKDOWN
+#undef ENABLE_GUIDE_DOTS
+#define ENABLE_GUIDE_DOTS 0
+#endif
+
+// Bookmarks require at least one book format.
+#if !ENABLE_EPUB_SUPPORT && !ENABLE_MARKDOWN && !ENABLE_XTC_SUPPORT && FEATURE_OVERRIDE_ENABLE_BOOKMARKS && \
+    ENABLE_BOOKMARKS
+#error "ENABLE_BOOKMARKS requires ENABLE_EPUB_SUPPORT=1, ENABLE_MARKDOWN=1, or ENABLE_XTC_SUPPORT=1"
+#endif
+
+#if !ENABLE_EPUB_SUPPORT && !ENABLE_MARKDOWN && !ENABLE_XTC_SUPPORT
+#undef ENABLE_BOOKMARKS
+#define ENABLE_BOOKMARKS 0
+#endif
+
+// Timed sleep refresh: wake on USB power at a user-set interval to silently
+// re-render the sleep screen (Terminus image, Roman Clock, or Haiku Clock).
+// Auto-enabled when any contributing feature is present; overridable.
+#ifndef ENABLE_TIMED_SLEEP_REFRESH
+#if ENABLE_TERMINUS_SLEEP || ENABLE_ROMAN_CLOCK_SLEEP || ENABLE_HAIKU_CLOCK
+#define ENABLE_TIMED_SLEEP_REFRESH 1
+#else
+#define ENABLE_TIMED_SLEEP_REFRESH 0
+#endif
+#endif

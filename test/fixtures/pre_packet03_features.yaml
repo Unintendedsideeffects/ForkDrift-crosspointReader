@@ -1,0 +1,1456 @@
+schema_version: 1
+features:
+  bookerly_fonts:
+    macro: ENABLE_BOOKERLY_FONTS
+    label: Bookerly Fonts
+    description: 12/16/18pt Bookerly family
+    estimated_size_kib: 1055
+    implemented: true
+    stable: true
+    requires_all: []
+    requires_any: []
+    conflicts: []
+    recommends: []
+    default: 1
+    track_override: true
+    in_catalog: true
+    owner: ''
+    category: ''
+    user_selectable: true
+  notosans_fonts:
+    macro: ENABLE_NOTOSANS_FONTS
+    label: Noto Sans Fonts
+    description: 12/16/18pt Noto Sans family
+    estimated_size_kib: 1009
+    implemented: true
+    stable: true
+    requires_all: []
+    requires_any: []
+    conflicts: []
+    recommends: []
+    default: 0
+    track_override: true
+    in_catalog: true
+    catalog_label: NotoSans Fonts
+    owner: ''
+    category: ''
+    user_selectable: true
+  opendyslexic_fonts:
+    macro: ENABLE_OPENDYSLEXIC_FONTS
+    label: OpenDyslexic Font Pack
+    description: Optional OpenDyslexic 8/10/12/14pt family (requires at least one full-charset font)
+    estimated_size_kib: 804
+    implemented: true
+    stable: true
+    requires_all: []
+    requires_any:
+      - bookerly_fonts
+      - notosans_fonts
+      - lexenddeca_fonts
+      - bitter_fonts
+      - chareink_fonts
+    conflicts: []
+    recommends: []
+    default: 0
+    track_override: true
+    in_catalog: true
+    catalog_label: OpenDyslexic
+    catalog_requires_any_symbol: kRequiresOpenDyslexicFontsAny
+    owner: ''
+    category: ''
+    user_selectable: true
+  image_sleep:
+    macro: ENABLE_IMAGE_SLEEP
+    label: PNG/JPEG Sleep Images
+    description: PNG and JPEG sleep screen support (BMP always included)
+    estimated_size_kib: 0
+    implemented: true
+    stable: true
+    requires_all: []
+    requires_any: []
+    conflicts: []
+    recommends: []
+    default: 1
+    track_override: false
+    in_catalog: true
+    catalog_label: Image Sleep
+    owner: ''
+    category: ''
+    user_selectable: true
+  book_images:
+    macro: ENABLE_BOOK_IMAGES
+    label: Book Images
+    description: Inline image rendering in EPUB and Markdown readers
+    estimated_size_kib: 0
+    implemented: true
+    stable: true
+    requires_all: []
+    requires_any: []
+    conflicts: []
+    recommends: []
+    default: 1
+    track_override: true
+    in_catalog: true
+    catalog_requires_any:
+      - epub_support
+      - markdown
+    owner: ''
+    category: ''
+    user_selectable: true
+  epub_gif:
+    macro: ENABLE_EPUB_GIF
+    label: EPUB GIF Images
+    description: Static first-frame GIF rendering in EPUB and Markdown (no animation)
+    estimated_size_kib: 28
+    implemented: true
+    stable: true
+    requires_all:
+      - book_images
+    requires_any: []
+    conflicts: []
+    recommends: []
+    default: 0
+    track_override: true
+    in_catalog: true
+    owner: ''
+    category: ''
+    user_selectable: true
+  markdown:
+    macro: ENABLE_MARKDOWN
+    label: Markdown/Obsidian
+    description: Markdown and Obsidian vault reading support
+    estimated_size_kib: 210
+    implemented: true
+    stable: true
+    requires_all: []
+    requires_any: []
+    conflicts: []
+    recommends: []
+    default: 1
+    track_override: true
+    in_catalog: true
+    catalog_label: Markdown
+    owner: ''
+    category: ''
+    user_selectable: true
+  integrations:
+    macro: ENABLE_INTEGRATIONS
+    label: Integrations Base
+    description: Shared runtime hooks for remote sync integrations
+    estimated_size_kib: 0
+    implemented: true
+    stable: true
+    requires_all: []
+    requires_any: []
+    conflicts: []
+    recommends: []
+    default: 0
+    track_override: true
+    in_catalog: true
+    catalog_label: Integrations
+    owner: ''
+    category: ''
+    user_selectable: true
+  koreader_sync:
+    macro: ENABLE_KOREADER_SYNC
+    label: KOReader Sync
+    description: Sync reading progress with KOReader
+    estimated_size_kib: 1
+    implemented: true
+    stable: true
+    requires_all:
+      - integrations
+    requires_any: []
+    conflicts: []
+    recommends: []
+    default: 0
+    track_override: true
+    in_catalog: true
+    catalog_requires_all_symbol: kRequiresKOReaderSyncAll
+    owner: ''
+    category: ''
+    user_selectable: true
+  calibre_sync:
+    macro: ENABLE_CALIBRE_SYNC
+    label: OPDS Support
+    description: OPDS catalog browser for Calibre wireless libraries and other OPDS servers
+    estimated_size_kib: 0
+    implemented: true
+    stable: true
+    requires_all:
+      - integrations
+    requires_any: []
+    conflicts: []
+    recommends: []
+    default: 0
+    track_override: true
+    in_catalog: true
+    owner: ''
+    category: ''
+    user_selectable: true
+  opds:
+    macro: ENABLE_OPDS
+    label: OPDS
+    description: BookLore server integration for OPDS browsing and downloads
+    estimated_size_kib: 0
+    implemented: true
+    stable: true
+    requires_all:
+      - calibre_sync
+    requires_any: []
+    conflicts: []
+    recommends: []
+    default: 0
+    track_override: true
+    in_catalog: true
+    catalog_label: BookLore Support
+    default_comment: BookLore OPDS support is coupled to OPDS Support (ENABLE_CALIBRE_SYNC).
+    owner: ''
+    category: ''
+    user_selectable: true
+  books_tab_ui:
+    macro: ENABLE_BOOKS_TAB_UI
+    label: Books Tab UI
+    description: Opt-in Books tab container skeleton hosting the recent-books grid and OPDS browser
+    estimated_size_kib: 2
+    implemented: true
+    stable: false
+    requires_all:
+      - opds
+    requires_any: []
+    conflicts: []
+    recommends: []
+    default: 0
+    track_override: true
+    in_catalog: true
+    default_comment: 'Phase 2 Books tab container. It is deliberately opt-in until the operator
+
+      completes the dual-state build and simulator/device validation.'
+    owner: ''
+    category: ''
+    user_selectable: true
+  background_server:
+    macro: ENABLE_BACKGROUND_SERVER
+    label: Background Server
+    description: Background web server for file management
+    estimated_size_kib: 0
+    implemented: true
+    stable: true
+    requires_all: []
+    requires_any: []
+    conflicts: []
+    recommends: []
+    default: 1
+    track_override: false
+    in_catalog: true
+    owner: ''
+    category: ''
+    user_selectable: true
+  smart_network:
+    macro: ENABLE_SMART_NETWORK
+    label: Smart Network Sessions
+    description: Bring WiFi up only for short sessions (book closed, USB plugged in) to sync and serve files, then turn the radio off
+    estimated_size_kib: 0
+    implemented: true
+    stable: true
+    requires_all:
+      - background_server
+    requires_any: []
+    conflicts: []
+    recommends: []
+    default: 1
+    track_override: false
+    in_catalog: true
+    owner: ''
+    category: ''
+    user_selectable: true
+  terminus_sleep:
+    macro: ENABLE_TERMINUS_SLEEP
+    label: Terminus Sleep Screen
+    description: Fetch and display TRMNL/Terminus dashboard images as the timed sleep screen
+    estimated_size_kib: 1
+    implemented: true
+    stable: true
+    requires_all:
+      - background_server
+      - image_sleep
+    requires_any: []
+    conflicts: []
+    recommends:
+      - smart_network
+    default: 0
+    track_override: false
+    in_catalog: true
+    catalog_requires_all:
+      - background_server
+    default_comment: 'Terminus (TRMNL BYOS) integration: credential store web setup page and
+
+      sleep-screen image polling. Independent of ENABLE_TRMNL_SWITCH, which only
+
+      gates the boot-partition switch into a co-installed TRMNL firmware.'
+    owner: ''
+    category: ''
+    user_selectable: true
+  home_media_picker:
+    macro: ENABLE_HOME_MEDIA_PICKER
+    label: Home Media Picker
+    description: Streamlined home UI with horizontal book shelf + vertical menu
+    estimated_size_kib: 0
+    implemented: true
+    stable: true
+    requires_all: []
+    requires_any: []
+    conflicts: []
+    recommends: []
+    default: 1
+    track_override: false
+    in_catalog: true
+    owner: ''
+    category: ''
+    user_selectable: true
+  web_wallpaper_plugin:
+    macro: ENABLE_WEB_WALLPAPER_PLUGIN
+    label: Web Wallpaper
+    description: Browser-side wallpaper converter at /plugins/wallpaper — resize, dither, and upload any image as a 1-bit BMP sleep screen
+    estimated_size_kib: 5
+    implemented: true
+    stable: true
+    requires_all: []
+    requires_any: []
+    conflicts: []
+    recommends:
+      - image_sleep
+      - background_server
+    default: 0
+    track_override: false
+    in_catalog: true
+    owner: ''
+    category: ''
+    user_selectable: true
+  pokemon_wallpaper_plugin:
+    macro: ENABLE_POKEMON_WALLPAPER_PLUGIN
+    label: Pokemon Wallpaper
+    description: Browser-side Pokemon wallpaper generator at /plugins/pokemon-wallpaper
+    estimated_size_kib: 18
+    implemented: true
+    stable: true
+    requires_all:
+      - image_sleep
+    requires_any: []
+    conflicts: []
+    recommends: []
+    default: 1
+    track_override: true
+    in_catalog: true
+    owner: ''
+    category: ''
+    user_selectable: true
+  pokemon_party:
+    macro: ENABLE_POKEMON_PARTY
+    label: Pokemon Party
+    description: Per-book Pokemon metadata and REST API for recent-book party views
+    estimated_size_kib: 40
+    implemented: true
+    stable: true
+    requires_all: []
+    requires_any: []
+    conflicts: []
+    recommends: []
+    default: 1
+    track_override: true
+    in_catalog: true
+    catalog_empty_requires_all_array: true
+    owner: ''
+    category: ''
+    user_selectable: true
+  epub_support:
+    macro: ENABLE_EPUB_SUPPORT
+    label: EPUB Support
+    description: EPUB e-book reader with CSS and chapter navigation
+    estimated_size_kib: 156
+    implemented: true
+    stable: true
+    requires_all: []
+    requires_any: []
+    conflicts: []
+    recommends: []
+    default: 1
+    track_override: true
+    in_catalog: true
+    owner: ''
+    category: ''
+    user_selectable: true
+  hyphenation:
+    macro: ENABLE_HYPHENATION
+    label: Hyphenation
+    description: Language-aware hyphenation for justified EPUB text
+    estimated_size_kib: 350
+    implemented: true
+    stable: true
+    requires_all:
+      - epub_support
+    requires_any: []
+    conflicts: []
+    recommends: []
+    default: 1
+    track_override: true
+    in_catalog: true
+    owner: ''
+    category: ''
+    user_selectable: true
+  xtc_support:
+    macro: ENABLE_XTC_SUPPORT
+    label: XTC Support
+    description: XTC format reader with chapter navigation
+    estimated_size_kib: 21
+    implemented: true
+    stable: true
+    requires_all: []
+    requires_any: []
+    conflicts: []
+    recommends: []
+    default: 1
+    track_override: false
+    in_catalog: true
+    owner: ''
+    category: ''
+    user_selectable: true
+  lyra_theme:
+    macro: ENABLE_LYRA_THEME
+    label: Lyra Theme
+    description: Alternative UI theme with refined spacing and layout
+    estimated_size_kib: 0
+    implemented: true
+    stable: true
+    requires_all:
+      - home_media_picker
+    requires_any: []
+    conflicts: []
+    recommends: []
+    default: 1
+    track_override: false
+    in_catalog: true
+    owner: ''
+    category: ''
+    user_selectable: true
+  flow_theme:
+    macro: ENABLE_FLOW_THEME
+    label: Flow Theme
+    description: Flow UI theme (NON-FUNCTIONAL — disabled pending rework)
+    estimated_size_kib: 4
+    implemented: true
+    stable: true
+    requires_all:
+      - home_media_picker
+    requires_any: []
+    conflicts: []
+    recommends: []
+    default: 0
+    track_override: false
+    in_catalog: true
+    catalog_label: Flow Theme (disabled pending rework)
+    catalog_requires_all_symbol: kRequiresLyraThemeAll
+    owner: ''
+    category: ''
+    user_selectable: true
+  ota_updates:
+    macro: ENABLE_OTA_UPDATES
+    label: OTA Updates
+    description: Over-the-air firmware updates via WiFi
+    estimated_size_kib: 3
+    implemented: true
+    stable: true
+    requires_all: []
+    requires_any: []
+    conflicts: []
+    recommends: []
+    default: 1
+    track_override: false
+    in_catalog: true
+    owner: ''
+    category: ''
+    user_selectable: true
+  todo_planner:
+    macro: ENABLE_TODO_PLANNER
+    label: Todo Planner
+    description: Standalone daily TODO/agenda planner with .md/.txt fallback and web quick-entry
+    estimated_size_kib: 16
+    implemented: true
+    stable: true
+    requires_all: []
+    requires_any: []
+    conflicts: []
+    recommends:
+      - markdown
+    default: 1
+    track_override: false
+    in_catalog: true
+    owner: ''
+    category: ''
+    user_selectable: true
+  notes:
+    macro: ENABLE_NOTES
+    label: Notes
+    description: Line-based /notes.txt store with API, optional home app, and sleep-screen mode
+    estimated_size_kib: 4
+    implemented: true
+    stable: true
+    requires_all: []
+    requires_any: []
+    conflicts: []
+    recommends:
+      - todo_planner
+    default: 1
+    track_override: true
+    in_catalog: true
+    owner: ''
+    category: ''
+    user_selectable: true
+  anki_support:
+    macro: ENABLE_ANKI_SUPPORT
+    label: Anki Support
+    description: Flashcard creation from selected reader text, with the selected phrase on the front and its surrounding sentence on the back. Browse, edit, and export cards from the web UI.
+    estimated_size_kib: 30
+    implemented: true
+    stable: true
+    requires_all:
+      - text_selection
+    requires_any: []
+    conflicts: []
+    recommends: []
+    default: 0
+    track_override: false
+    in_catalog: true
+    catalog_requires_all_symbol: kRequiresAnkiAll
+    owner: ''
+    category: ''
+    user_selectable: true
+  dictionary_lookup:
+    macro: ENABLE_DICTIONARY
+    label: Dictionary Lookup
+    description: In-reader dictionary lookup over an SD card dictionary.
+    estimated_size_kib: 0
+    implemented: true
+    stable: true
+    requires_all: []
+    requires_any: []
+    conflicts: []
+    recommends: []
+    track_override: false
+    in_catalog: false
+  per_book_settings:
+    macro: ENABLE_PER_BOOK_SETTINGS
+    label: Per-Book Settings
+    description: Override reader settings (font, size, spacing, margins, alignment...) for a single book via a toggle in the reader options; globals stay untouched. Inspired by Inx (github.com/obijuankenobiii/inx, MIT).
+    estimated_size_kib: 0
+    implemented: true
+    stable: true
+    requires_all: []
+    requires_any: []
+    conflicts: []
+    recommends: []
+    default: 1
+    track_override: false
+    in_catalog: true
+    catalog_requires_all:
+      - epub_support
+    catalog_requires_all_symbol: kRequiresTextSelectionAll
+    default_comment: Per-book reader settings overrides. Inspired by Inx.
+    owner: ''
+    category: ''
+    user_selectable: true
+  annotations:
+    macro: ENABLE_ANNOTATIONS
+    label: Annotations
+    description: 'Persistent highlights: select text in the reader and keep it highlighted across sessions, per book. Relayout-tolerant (highlights re-anchor by text after font/margin changes). Inspired by Inx (github.com/obijuankenobiii/inx, MIT).'
+    estimated_size_kib: 0
+    implemented: true
+    stable: true
+    requires_all:
+      - text_selection
+    requires_any: []
+    conflicts: []
+    recommends: []
+    default: 1
+    track_override: false
+    in_catalog: true
+    default_comment: 'Persistent highlights created from text selection, rendered on the page.
+
+      Inspired by Inx (github.com/obijuankenobiii/inx, MIT).'
+    owner: ''
+    category: ''
+    user_selectable: true
+  text_selection:
+    macro: ENABLE_TEXT_SELECTION
+    label: Text Selection
+    description: 'In-reader highlight cursor: select words/spans on the page, then look up in the dictionary, add to Anki, or save to per-book Markdown notes on the SD card.'
+    estimated_size_kib: 0
+    implemented: true
+    stable: true
+    requires_all:
+      - epub_support
+    requires_any: []
+    conflicts: []
+    recommends: []
+    default: 1
+    track_override: false
+    in_catalog: true
+    default_comment: In-reader text selection (highlight cursor + dictionary/Anki/notes actions).
+    owner: ''
+    category: ''
+    user_selectable: true
+  dark_mode:
+    macro: ENABLE_DARK_MODE
+    label: Dark Mode
+    description: System-wide inverted color scheme
+    estimated_size_kib: 0
+    implemented: true
+    stable: true
+    requires_all: []
+    requires_any: []
+    conflicts: []
+    recommends: []
+    default: 1
+    track_override: false
+    in_catalog: true
+    owner: ''
+    category: ''
+    user_selectable: true
+  visual_cover_picker:
+    macro: ENABLE_VISUAL_COVER_PICKER
+    label: Visual Covers
+    description: Grid-based book explorer with thumbnails
+    estimated_size_kib: 0
+    implemented: true
+    stable: true
+    requires_all:
+      - home_media_picker
+    requires_any: []
+    conflicts: []
+    recommends: []
+    default: 1
+    track_override: false
+    in_catalog: true
+    catalog_label: Visual Cover Picker
+    catalog_requires_all: []
+    owner: ''
+    category: ''
+    user_selectable: true
+  ble_wifi_provisioning:
+    macro: ENABLE_BLE_WIFI_PROVISIONING
+    label: BLE WiFi Provisioning
+    description: Initial WiFi setup via Bluetooth LE
+    estimated_size_kib: 187
+    implemented: true
+    stable: true
+    requires_all:
+      - web_wifi_setup
+    requires_any: []
+    conflicts: []
+    recommends: []
+    default: 1
+    track_override: false
+    in_catalog: true
+    owner: ''
+    category: ''
+    user_selectable: true
+  user_fonts:
+    macro: ENABLE_USER_FONTS
+    label: User Fonts
+    description: Load custom .ttf/.otf fonts from SD card (pre-converted)
+    estimated_size_kib: 0
+    implemented: true
+    stable: true
+    requires_all: []
+    requires_any: []
+    conflicts: []
+    recommends: []
+    track_override: false
+    in_catalog: true
+    catalog_enabled: 'false'
+    owner: ''
+    category: ''
+    user_selectable: true
+  web_wifi_setup:
+    macro: ENABLE_WEB_WIFI_SETUP
+    label: Web WiFi Setup
+    description: Manage WiFi networks directly from the web interface
+    estimated_size_kib: 3
+    implemented: true
+    stable: true
+    requires_all:
+      - background_server
+    requires_any: []
+    conflicts: []
+    recommends: []
+    default: 1
+    track_override: false
+    in_catalog: true
+    catalog_requires_all: []
+    owner: ''
+    category: ''
+    user_selectable: true
+  remote_control:
+    macro: ENABLE_REMOTE_CONTROL
+    label: Remote Control
+    description: HTTP and USB APIs for open-book and page-turn remote commands
+    estimated_size_kib: 2
+    implemented: true
+    stable: true
+    requires_all: []
+    requires_any: []
+    conflicts: []
+    recommends:
+      - background_server
+    default: 1
+    track_override: true
+    in_catalog: false
+  ble_page_turner:
+    macro: ENABLE_BLE_PAGE_TURNER
+    label: BLE Page Turner
+    description: BLE HID Keyboard to remotely turn pages on iOS/Android devices
+    estimated_size_kib: 186
+    implemented: true
+    stable: true
+    requires_all: []
+    requires_any: []
+    conflicts: []
+    recommends: []
+    track_override: false
+    in_catalog: false
+  lua_plugins:
+    macro: ENABLE_LUA_PLUGINS
+    label: Lua Plugins
+    description: Dynamic Lua 5.4 scripting VM and plugin system loaded from SD card
+    estimated_size_kib: 153
+    implemented: true
+    stable: true
+    requires_all: []
+    requires_any: []
+    conflicts: []
+    recommends: []
+    default: 0
+    track_override: false
+    in_catalog: false
+  claude_bridge:
+    macro: ENABLE_CLAUDE_BRIDGE
+    label: Claude Code Questions
+    description: Answer Claude Code multiple-choice questions from the device
+    estimated_size_kib: 11
+    implemented: true
+    stable: false
+    requires_all:
+      - background_server
+    requires_any: []
+    conflicts: []
+    recommends: []
+    default: 0
+    track_override: false
+    in_catalog: true
+    default_comment: 'Claude Code question terminal: a short-lived AskUserQuestion hook pushes
+
+      multiple-choice prompts to the X4 and returns the selected answers. No host
+
+      daemon, prompt entry, or transcript.'
+    owner: ''
+    category: ''
+    user_selectable: true
+  remote_keyboard_input:
+    macro: ENABLE_REMOTE_KEYBOARD_INPUT
+    label: Remote Keyboard Input
+    description: Android-first remote text entry with browser QR and hotspot fallback
+    estimated_size_kib: 10
+    implemented: true
+    stable: true
+    requires_all:
+      - remote_control
+    requires_any: []
+    conflicts: []
+    recommends:
+      - background_server
+    default: 1
+    track_override: true
+    in_catalog: true
+    catalog_requires_all: []
+    owner: ''
+    category: ''
+    user_selectable: true
+  wifi_clock:
+    macro: ENABLE_WIFI_CLOCK
+    label: WiFi Clock
+    description: NTP-backed 24-hour Roman numeral clock label that refreshes every 15 minutes while WiFi is connected
+    estimated_size_kib: 3
+    implemented: true
+    stable: true
+    requires_all: []
+    requires_any: []
+    conflicts: []
+    recommends:
+      - smart_network
+    default: 1
+    track_override: false
+    in_catalog: true
+    owner: ''
+    category: ''
+    user_selectable: true
+  roman_clock_sleep:
+    macro: ENABLE_ROMAN_CLOCK_SLEEP
+    label: Roman Clock Sleep Screen
+    description: Optional block-style Roman numeral sleep screen that reuses the WiFi clock time source
+    estimated_size_kib: 4
+    implemented: true
+    stable: true
+    requires_all:
+      - wifi_clock
+    requires_any: []
+    conflicts: []
+    recommends: []
+    default: 1
+    track_override: true
+    in_catalog: true
+    owner: ''
+    category: ''
+    user_selectable: true
+  haiku_clock_sleep:
+    macro: ENABLE_HAIKU_CLOCK
+    label: Haiku Clock Sleep Screen
+    description: E-Ink clock that displays quarter-hourly, syllable-accurate time-mentioning haikus
+    estimated_size_kib: 110
+    implemented: true
+    stable: true
+    requires_all:
+      - wifi_clock
+    requires_any: []
+    conflicts: []
+    recommends: []
+    default: 1
+    track_override: true
+    in_catalog: true
+    owner: ''
+    category: ''
+    user_selectable: true
+  lexenddeca_fonts:
+    macro: ENABLE_LEXENDDECA_FONTS
+    label: Lexend Deca Fonts
+    description: Lexend Deca — a reading-optimised sans-serif from the Lexend project. 12–18pt, 4 styles.
+    estimated_size_kib: 824
+    implemented: true
+    stable: true
+    requires_all: []
+    requires_any: []
+    conflicts: []
+    recommends: []
+    default: 0
+    track_override: false
+    in_catalog: true
+    owner: ''
+    category: ''
+    user_selectable: true
+  bitter_fonts:
+    macro: ENABLE_BITTER_FONTS
+    label: Bitter Fonts
+    description: Bitter — a serif designed for on-screen reading with sturdy letterforms. 12–18pt, 4 styles.
+    estimated_size_kib: 1177
+    implemented: true
+    stable: true
+    requires_all: []
+    requires_any: []
+    conflicts: []
+    recommends: []
+    default: 0
+    track_override: false
+    in_catalog: true
+    owner: ''
+    category: ''
+    user_selectable: true
+  chareink_fonts:
+    macro: ENABLE_CHAREINK_FONTS
+    label: Chare Ink Fonts
+    description: Chare Ink — a monospaced-flavoured reading font tuned for e-ink displays. 12–18pt, 4 styles.
+    estimated_size_kib: 1029
+    implemented: true
+    stable: true
+    requires_all: []
+    requires_any: []
+    conflicts: []
+    recommends: []
+    default: 0
+    track_override: false
+    in_catalog: true
+    owner: ''
+    category: ''
+    user_selectable: true
+  reading_stats:
+    macro: ENABLE_READING_STATS
+    label: Reading Stats
+    description: Tracks reading time, pages turned, and completion status. Enables "Mark Finished" and book statistics screen
+    estimated_size_kib: 12
+    implemented: true
+    stable: true
+    requires_all: []
+    requires_any: []
+    conflicts: []
+    recommends: []
+    default: 1
+    track_override: false
+    in_catalog: true
+    owner: ''
+    category: ''
+    user_selectable: true
+  minimal_theme:
+    macro: ENABLE_MINIMAL_THEME
+    label: Minimal Theme
+    description: Minimal UI theme for home screen and navigation (requires Lyra Theme)
+    estimated_size_kib: 0
+    implemented: true
+    stable: true
+    requires_all:
+      - lyra_theme
+    requires_any: []
+    conflicts: []
+    recommends: []
+    default: 1
+    track_override: false
+    in_catalog: true
+    catalog_requires_all:
+      - home_media_picker
+    catalog_requires_all_symbol: kRequiresLyraThemeAll
+    owner: ''
+    category: ''
+    user_selectable: true
+  focus_reading:
+    macro: ENABLE_FOCUS_READING
+    label: Focus Reading
+    description: Bionic reading / focus reading mode that bolds word beginnings to speed up reading
+    estimated_size_kib: 0
+    implemented: true
+    stable: true
+    requires_all: []
+    requires_any: []
+    conflicts: []
+    recommends: []
+    default: 1
+    track_override: true
+    in_catalog: true
+    catalog_requires_any: &id001
+      - epub_support
+      - markdown
+    catalog_requires_any_symbol: kRequiresTextRendererAny
+    owner: ''
+    category: ''
+    user_selectable: true
+  guide_dots:
+    macro: ENABLE_GUIDE_DOTS
+    label: Guide Dots
+    description: Inserts an interpunct between every word to make word boundaries explicit
+    estimated_size_kib: 0
+    implemented: true
+    stable: true
+    requires_all: []
+    requires_any: []
+    conflicts: []
+    recommends: []
+    default: 1
+    track_override: true
+    in_catalog: true
+    catalog_requires_any: *id001
+    catalog_requires_any_symbol: kRequiresTextRendererAny
+    owner: ''
+    category: ''
+    user_selectable: true
+  global_landscape:
+    macro: ENABLE_GLOBAL_LANDSCAPE
+    label: Global Landscape
+    description: Rotate the entire UI (menus, settings, library) to landscape, not just the reader
+    estimated_size_kib: 0
+    implemented: true
+    stable: false
+    requires_all: []
+    requires_any: []
+    conflicts: []
+    recommends: []
+    default: 0
+    track_override: true
+    in_catalog: true
+    owner: ''
+    category: ''
+    user_selectable: true
+profiles:
+  lean:
+    description: Core reader only (~1.7MB, maximum flash headroom)
+    features: {}
+  standard:
+    description: Balanced defaults (~5.0MB, recommended)
+    features:
+      bookerly_fonts: true
+      notosans_fonts: true
+      image_sleep: true
+      epub_support: true
+      book_images: true
+      epub_gif: true
+      hyphenation: true
+      xtc_support: true
+      lyra_theme: true
+      flow_theme: false
+      ota_updates: true
+      background_server: true
+      smart_network: true
+      terminus_sleep: true
+      web_wifi_setup: true
+      remote_control: true
+      remote_keyboard_input: true
+      home_media_picker: true
+      dark_mode: true
+      ble_wifi_provisioning: true
+      user_fonts: true
+      wifi_clock: true
+      roman_clock_sleep: true
+      haiku_clock_sleep: true
+      reading_stats: true
+      minimal_theme: true
+      books_tab_ui: false
+  full:
+    description: Feature-rich build with CrossInk fonts (Lexend Deca + Chare Ink) instead of Bookerly/Noto
+    features:
+      bookerly_fonts: false
+      notosans_fonts: false
+      opendyslexic_fonts: false
+      image_sleep: true
+      book_images: true
+      epub_gif: true
+      markdown: true
+      integrations: true
+      koreader_sync: true
+      calibre_sync: true
+      opds: true
+      books_tab_ui: true
+      epub_support: true
+      hyphenation: true
+      xtc_support: true
+      lyra_theme: true
+      flow_theme: false
+      ota_updates: true
+      todo_planner: true
+      notes: true
+      anki_support: true
+      text_selection: true
+      annotations: true
+      background_server: true
+      smart_network: true
+      terminus_sleep: true
+      home_media_picker: true
+      web_wallpaper_plugin: true
+      pokemon_wallpaper_plugin: true
+      pokemon_party: true
+      remote_control: true
+      remote_keyboard_input: true
+      ble_page_turner: true
+      dark_mode: true
+      visual_cover_picker: true
+      ble_wifi_provisioning: true
+      user_fonts: true
+      web_wifi_setup: true
+      wifi_clock: true
+      roman_clock_sleep: true
+      haiku_clock_sleep: true
+      lexenddeca_fonts: true
+      bitter_fonts: false
+      chareink_fonts: true
+      reading_stats: true
+      minimal_theme: true
+      focus_reading: true
+      guide_dots: true
+      global_landscape: true
+      dictionary_lookup: true
+compile:
+  catalog_order:
+    - bookerly_fonts
+    - notosans_fonts
+    - opendyslexic_fonts
+    - lexenddeca_fonts
+    - bitter_fonts
+    - chareink_fonts
+    - image_sleep
+    - book_images
+    - epub_gif
+    - markdown
+    - integrations
+    - koreader_sync
+    - calibre_sync
+    - claude_bridge
+    - background_server
+    - smart_network
+    - opds
+    - books_tab_ui
+    - home_media_picker
+    - pokemon_wallpaper_plugin
+    - pokemon_party
+    - web_wallpaper_plugin
+    - anki_support
+    - text_selection
+    - annotations
+    - per_book_settings
+    - trmnl_switch
+    - terminus_sleep
+    - epub_support
+    - hyphenation
+    - xtc_support
+    - lyra_theme
+    - minimal_theme
+    - flow_theme
+    - focus_reading
+    - guide_dots
+    - bookmarks
+    - reading_stats
+    - ota_updates
+    - todo_planner
+    - notes
+    - dark_mode
+    - visual_cover_picker
+    - ble_wifi_provisioning
+    - user_fonts
+    - web_wifi_setup
+    - remote_keyboard_input
+    - global_status_bar
+    - global_landscape
+    - wifi_clock
+    - roman_clock_sleep
+    - haiku_clock_sleep
+  override_order:
+    - ENABLE_BOOKERLY_FONTS
+    - ENABLE_NOTOSANS_FONTS
+    - ENABLE_OPENDYSLEXIC_FONTS
+    - ENABLE_ROMAN_CLOCK_SLEEP
+    - ENABLE_HAIKU_CLOCK
+    - ENABLE_REMOTE_CONTROL
+    - ENABLE_REMOTE_KEYBOARD_INPUT
+    - ENABLE_MARKDOWN
+    - ENABLE_NOTES
+    - ENABLE_INTEGRATIONS
+    - ENABLE_KOREADER_SYNC
+    - ENABLE_CALIBRE_SYNC
+    - ENABLE_OPDS
+    - ENABLE_BOOKS_TAB_UI
+    - ENABLE_EPUB_SUPPORT
+    - ENABLE_HYPHENATION
+    - ENABLE_BOOK_IMAGES
+    - ENABLE_EPUB_GIF
+    - ENABLE_POKEMON_WALLPAPER_PLUGIN
+    - ENABLE_POKEMON_PARTY
+    - ENABLE_FOCUS_READING
+    - ENABLE_GUIDE_DOTS
+    - ENABLE_BOOKMARKS
+    - ENABLE_GLOBAL_LANDSCAPE
+    - ENABLE_DOUBLE_TAP_ACTION
+  defaults_order:
+    - ENABLE_BOOKERLY_FONTS
+    - ENABLE_NOTOSANS_FONTS
+    - ENABLE_OPENDYSLEXIC_FONTS
+    - ENABLE_LEXENDDECA_FONTS
+    - ENABLE_BITTER_FONTS
+    - ENABLE_CHAREINK_FONTS
+    - ENABLE_IMAGE_SLEEP
+    - ENABLE_BOOK_IMAGES
+    - ENABLE_EPUB_GIF
+    - ENABLE_MARKDOWN
+    - ENABLE_INTEGRATIONS
+    - ENABLE_KOREADER_SYNC
+    - ENABLE_CALIBRE_SYNC
+    - ENABLE_BACKGROUND_SERVER
+    - ENABLE_SMART_NETWORK
+    - ENABLE_OPDS
+    - ENABLE_BOOKS_TAB_UI
+    - ENABLE_HOME_MEDIA_PICKER
+    - ENABLE_POKEMON_WALLPAPER_PLUGIN
+    - ENABLE_POKEMON_PARTY
+    - ENABLE_WEB_WALLPAPER_PLUGIN
+    - ENABLE_ANKI_SUPPORT
+    - ENABLE_TEXT_SELECTION
+    - ENABLE_ANNOTATIONS
+    - ENABLE_PER_BOOK_SETTINGS
+    - ENABLE_LUA_PLUGINS
+    - ENABLE_CLAUDE_BRIDGE
+    - ENABLE_FLOW_THEME
+    - ENABLE_TRMNL_SWITCH
+    - ENABLE_TERMINUS_SLEEP
+    - ENABLE_EPUB_SUPPORT
+    - ENABLE_HYPHENATION
+    - ENABLE_XTC_SUPPORT
+    - ENABLE_LYRA_THEME
+    - ENABLE_OTA_UPDATES
+    - ENABLE_TODO_PLANNER
+    - ENABLE_NOTES
+    - ENABLE_DARK_MODE
+    - ENABLE_VISUAL_COVER_PICKER
+    - ENABLE_BLE_WIFI_PROVISIONING
+    - ENABLE_WEB_WIFI_SETUP
+    - ENABLE_REMOTE_CONTROL
+    - ENABLE_REMOTE_KEYBOARD_INPUT
+    - ENABLE_GLOBAL_STATUS_BAR
+    - ENABLE_GLOBAL_LANDSCAPE
+    - ENABLE_DOUBLE_TAP_ACTION
+    - ENABLE_WIFI_CLOCK
+    - ENABLE_ROMAN_CLOCK_SLEEP
+    - ENABLE_HAIKU_CLOCK
+    - ENABLE_READING_STATS
+    - ENABLE_MINIMAL_THEME
+    - ENABLE_FOCUS_READING
+    - ENABLE_GUIDE_DOTS
+    - ENABLE_BOOKMARKS
+  catalog_arrays_order:
+    - kRequiresBookImagesAny
+    - kRequiresEpubGifAll
+    - kRequiresTextSelectionAll
+    - kRequiresAnkiAll
+    - kRequiresAnnotationsAll
+    - kRequiresKOReaderSyncAll
+    - kRequiresCalibreSyncAll
+    - kRequiresOpdsAll
+    - kRequiresBooksTabUiAll
+    - kRequiresTerminusSleepAll
+    - kRequiresSmartNetworkAll
+    - kRequiresClaudeBridgeAll
+    - kRequiresPokemonWallpaperPluginAll
+    - kRequiresPokemonPartyAll
+    - kRequiresHyphenationAll
+    - kRequiresLyraThemeAll
+    - kRequiresBleWifiProvisioningAll
+    - kRequiresOpenDyslexicFontsAny
+    - kRequiresRomanClockSleepAll
+    - kRequiresHaikuClockSleepAll
+    - kRequiresTextRendererAny
+  catalog_only:
+    trmnl_switch:
+      macro: ENABLE_TRMNL_SWITCH
+      label: TRMNL Switch
+      default: 0
+      track_override: false
+      catalog_enabled: ENABLE_TRMNL_SWITCH != 0
+      catalog_requires_all: []
+      catalog_requires_any: []
+      owner: ''
+      category: ''
+      user_selectable: true
+    bookmarks:
+      macro: ENABLE_BOOKMARKS
+      label: Bookmarks
+      default: 1
+      track_override: true
+      catalog_enabled: ENABLE_BOOKMARKS != 0
+      catalog_requires_all: []
+      catalog_requires_any: []
+      owner: ''
+      category: ''
+      user_selectable: true
+    global_status_bar:
+      macro: ENABLE_GLOBAL_STATUS_BAR
+      label: Global Status Bar
+      default: 1
+      track_override: false
+      catalog_enabled: ENABLE_GLOBAL_STATUS_BAR != 0
+      catalog_requires_all: []
+      catalog_requires_any: []
+      owner: ''
+      category: ''
+      user_selectable: true
+  extra_macros:
+    ENABLE_DOUBLE_TAP_ACTION:
+      default: 1
+      track_override: true
+  sleep_image_allowed_exts:
+    enabled_macro: ENABLE_IMAGE_SLEEP
+    when_enabled:
+      - .bmp
+      - .png
+      - .jpg
+      - .jpeg
+    when_disabled:
+      - .bmp
+    comment: 'Allowed sleep-image extensions, gated by decoder availability.
+
+      PNG/JPEG decoders are not linked when ENABLE_IMAGE_SLEEP=0 — only .bmp is
+
+      valid. Code that needs this list should use the macro rather than repeating
+
+      the ENABLE_IMAGE_SLEEP guard outside an approved location.'
+  constraints:
+    - type: error_if_override
+      macro: ENABLE_KOREADER_SYNC
+      unless_all:
+        - ENABLE_INTEGRATIONS
+      message: ENABLE_KOREADER_SYNC requires ENABLE_INTEGRATIONS=1
+      comment: Enforce downstream dependencies at compile time.
+    - type: error_if_override
+      macro: ENABLE_CALIBRE_SYNC
+      unless_all:
+        - ENABLE_INTEGRATIONS
+      message: ENABLE_CALIBRE_SYNC requires ENABLE_INTEGRATIONS=1
+    - type: error_if_override
+      macro: ENABLE_OPDS
+      unless_all:
+        - ENABLE_CALIBRE_SYNC
+      message: ENABLE_OPDS requires ENABLE_CALIBRE_SYNC=1
+    - type: error_if_override
+      macro: ENABLE_BOOKS_TAB_UI
+      unless_all:
+        - ENABLE_OPDS
+      message: ENABLE_BOOKS_TAB_UI requires ENABLE_OPDS=1
+    - type: force_off
+      macros:
+        - ENABLE_KOREADER_SYNC
+        - ENABLE_CALIBRE_SYNC
+      unless_all:
+        - ENABLE_INTEGRATIONS
+    - type: force_value
+      macro: ENABLE_OPDS
+      when: ENABLE_CALIBRE_SYNC
+      then: 1
+      else: 0
+    - type: error_if_override
+      macro: ENABLE_HYPHENATION
+      unless_all:
+        - ENABLE_EPUB_SUPPORT
+      message: ENABLE_HYPHENATION requires ENABLE_EPUB_SUPPORT=1
+    - type: force_off
+      macros:
+        - ENABLE_HYPHENATION
+      unless_all:
+        - ENABLE_EPUB_SUPPORT
+    - type: error_if_override
+      macro: ENABLE_BOOK_IMAGES
+      unless_any:
+        - ENABLE_EPUB_SUPPORT
+        - ENABLE_MARKDOWN
+      message: ENABLE_BOOK_IMAGES requires ENABLE_EPUB_SUPPORT=1 or ENABLE_MARKDOWN=1
+    - type: error_if_override
+      macro: ENABLE_REMOTE_KEYBOARD_INPUT
+      unless_all:
+        - ENABLE_REMOTE_CONTROL
+      message: ENABLE_REMOTE_KEYBOARD_INPUT requires ENABLE_REMOTE_CONTROL=1
+      comment: 'Remote keyboard input rides on the remote control HTTP/USB session plumbing,
+
+        so it cannot be compiled in when remote control is gated out (matches the
+
+        requires=[''remote_control''] dependency declared in generate_build_config.py).'
+    - type: force_off
+      macros:
+        - ENABLE_REMOTE_KEYBOARD_INPUT
+      unless_all:
+        - ENABLE_REMOTE_CONTROL
+    - type: force_off
+      macros:
+        - ENABLE_BOOK_IMAGES
+      unless_any:
+        - ENABLE_EPUB_SUPPORT
+        - ENABLE_MARKDOWN
+    - type: error_if_override
+      macro: ENABLE_EPUB_GIF
+      unless_all:
+        - ENABLE_BOOK_IMAGES
+      message: ENABLE_EPUB_GIF requires ENABLE_BOOK_IMAGES=1
+    - type: force_off
+      macros:
+        - ENABLE_EPUB_GIF
+      unless_all:
+        - ENABLE_BOOK_IMAGES
+    - type: force_off
+      macros:
+        - ENABLE_TEXT_SELECTION
+      unless_all:
+        - ENABLE_EPUB_SUPPORT
+      comment: 'Text selection reads the EPUB page layout; without EPUB support there is
+
+        nothing to select from, so it auto-disables rather than erroring.'
+    - type: force_off
+      macros:
+        - ENABLE_PER_BOOK_SETTINGS
+      unless_all:
+        - ENABLE_EPUB_SUPPORT
+    - type: force_off
+      macros:
+        - ENABLE_ANNOTATIONS
+      unless_all:
+        - ENABLE_TEXT_SELECTION
+      comment: Annotations are created and rendered through the selection machinery.
+    - type: error_if_override
+      macro: ENABLE_OPENDYSLEXIC_FONTS
+      unless_any:
+        - ENABLE_BOOKERLY_FONTS
+        - ENABLE_NOTOSANS_FONTS
+        - ENABLE_LEXENDDECA_FONTS
+        - ENABLE_BITTER_FONTS
+        - ENABLE_CHAREINK_FONTS
+      message: ENABLE_OPENDYSLEXIC_FONTS requires at least one full-charset font (BOOKERLY, NOTOSANS, LEXENDDECA, BITTER, or CHAREINK)
+      comment: 'OpenDyslexic only covers Latin + basic punctuation. A full-charset font must
+
+        also be enabled so the renderer has a fallback for Unicode content.'
+    - type: force_off
+      macros:
+        - ENABLE_OPENDYSLEXIC_FONTS
+      unless_any:
+        - ENABLE_BOOKERLY_FONTS
+        - ENABLE_NOTOSANS_FONTS
+        - ENABLE_LEXENDDECA_FONTS
+        - ENABLE_BITTER_FONTS
+        - ENABLE_CHAREINK_FONTS
+    - type: error_if_override
+      macro: ENABLE_ROMAN_CLOCK_SLEEP
+      unless_all:
+        - ENABLE_WIFI_CLOCK
+      message: ENABLE_ROMAN_CLOCK_SLEEP requires ENABLE_WIFI_CLOCK=1
+    - type: error_if_override
+      macro: ENABLE_HAIKU_CLOCK
+      unless_all:
+        - ENABLE_WIFI_CLOCK
+      message: ENABLE_HAIKU_CLOCK requires ENABLE_WIFI_CLOCK=1
+    - type: error_if_override
+      macro: ENABLE_FOCUS_READING
+      unless_any:
+        - ENABLE_EPUB_SUPPORT
+        - ENABLE_MARKDOWN
+      message: ENABLE_FOCUS_READING requires ENABLE_EPUB_SUPPORT=1 or ENABLE_MARKDOWN=1
+      comment: Focus reading and guide dots require a text renderer (EPUB or Markdown).
+    - type: force_off
+      macros:
+        - ENABLE_FOCUS_READING
+      unless_any:
+        - ENABLE_EPUB_SUPPORT
+        - ENABLE_MARKDOWN
+    - type: error_if_override
+      macro: ENABLE_GUIDE_DOTS
+      unless_any:
+        - ENABLE_EPUB_SUPPORT
+        - ENABLE_MARKDOWN
+      message: ENABLE_GUIDE_DOTS requires ENABLE_EPUB_SUPPORT=1 or ENABLE_MARKDOWN=1
+    - type: force_off
+      macros:
+        - ENABLE_GUIDE_DOTS
+      unless_any:
+        - ENABLE_EPUB_SUPPORT
+        - ENABLE_MARKDOWN
+    - type: error_if_override
+      macro: ENABLE_BOOKMARKS
+      unless_any:
+        - ENABLE_EPUB_SUPPORT
+        - ENABLE_MARKDOWN
+        - ENABLE_XTC_SUPPORT
+      message: ENABLE_BOOKMARKS requires ENABLE_EPUB_SUPPORT=1, ENABLE_MARKDOWN=1, or ENABLE_XTC_SUPPORT=1
+      comment: Bookmarks require at least one book format.
+    - type: force_off
+      macros:
+        - ENABLE_BOOKMARKS
+      unless_any:
+        - ENABLE_EPUB_SUPPORT
+        - ENABLE_MARKDOWN
+        - ENABLE_XTC_SUPPORT
+    - type: derived_ifndef
+      macro: ENABLE_TIMED_SLEEP_REFRESH
+      when_any:
+        - ENABLE_TERMINUS_SLEEP
+        - ENABLE_ROMAN_CLOCK_SLEEP
+        - ENABLE_HAIKU_CLOCK
+      comment: 'Timed sleep refresh: wake on USB power at a user-set interval to silently
+
+        re-render the sleep screen (Terminus image, Roman Clock, or Haiku Clock).
+
+        Auto-enabled when any contributing feature is present; overridable.'
