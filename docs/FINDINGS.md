@@ -2268,3 +2268,12 @@ max single-fragment word length (unchanged: 200 bytes, both before and after).
 - **Why TLS costs ~55 KB here**: the precompiled Arduino 2.0.17 mbedTLS has `SSL_MAX_CONTENT_LEN 16384` with no asymmetric or dynamic buffers (two fixed 16 KB record buffers per session) and `KEEP_PEER_CERTIFICATE`. None of it is settable from this build. Wi-Fi buffer counts are fixed by the core's `wifiLowLevelInit` (4 static / 32 dynamic RX) with no finer hook.
 - **Ruled out as levers**: task stacks (render 8 KB, loop 8 KB, system tasks small), mDNS (ended with the server), OPDS entries (four bounded strings), font cache and Home caches (already released before the fetch).
 - **Open — options for a real fix**: (1) a malloc-wrap (`-Wl,--wrap=malloc`) diagnostic build to inventory the ~100 KB resident at fetch time and find ~15–20 KB to free before HTTPS; (2) custom-built Arduino libs (esp32-arduino-lib-builder) with mbedTLS dynamic buffers / OUT 2 KB / no kept peer cert (~18+ KB back) — large infra change.
+
+## 2026-11-03T19:00Z — PageImage never renders during grayscale passes, and feature activity factories still use throwing `new`
+- **Found by**: agent integration sweep (`wt-crosspoint-reader-105` and `executor-046` review)
+- **Where**: `lib/Epub/Epub/Page.cpp:81` (`PageImage::render`), `src/activities/reader/EpubReaderActivity.cpp:2222,2303`, `lib/Epub/Epub/blocks/ImageBlock.cpp:176,198`, and `src/features/{anki,calibre_sync,koreader_sync,ota_updates,todo_planner}/Registration.cpp`
+- **What**:
+  1. `PageImage::render` returns immediately unless `renderer.getRenderMode() == GfxRenderer::BW` (unless the image is an animated GIF), while `EpubReaderActivity` still schedules tiled/full-frame LSB/MSB grayscale passes whenever `page->hasImages()` (`needsImageGrayscale`), allocating strip scratch for passes that draw no static images. In addition, `ImageBlock::render` has a duplicate identical `if (!renderer.glyphIntersectsStrip(y, y + height)) return;` check at lines 176 and 198.
+  2. While `ReaderRegistry` and `ActivityManager` use `makeUniqueNoThrow` (`std::nothrow`), the optional feature activity factories in `src/features/{anki,calibre_sync,koreader_sync,ota_updates,todo_planner}/Registration.cpp` still construct activities with throwing `new` (`std::unique_ptr<Activity>(new ...)`), which aborts on allocation failure under `-fno-exceptions`.
+- **Why not fixed here**: out of scope for the leftover integration task.
+- **Status**: open
