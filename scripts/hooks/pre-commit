@@ -291,6 +291,9 @@ if [ "$BUILD_PROFILE" != "default" ]; then
 fi
 
 echo "Running pre-commit build (${BUILD_PROFILE} profile)..."
+# PlatformIO VCS dependencies must not inherit the committing repository's
+# index/worktree environment when they run git clone or reset.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX GIT_OBJECT_DIRECTORY
 set +e
 "${BUILD_CMD[@]}"
 BUILD_EXIT=$?
