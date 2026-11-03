@@ -1630,6 +1630,225 @@ paths:
                 type: string
         '404':
           $ref: '#/components/responses/NotFoundText'
+  /plugins/sd:
+    get:
+      tags: [features]
+      operationId: getSdWebPluginsPage
+      summary: Get the SD web plugin host page
+      x-crosspoint-feature-gates: [sd_web_plugins]
+      responses:
+        '200':
+          description: SD web plugin host HTML page
+          content:
+            text/html:
+              schema:
+                type: string
+        '404':
+          $ref: '#/components/responses/NotFoundText'
+  /api/webplugins:
+    get:
+      tags: [features]
+      operationId: listSdWebPlugins
+      summary: List plugins found under /.crosspoint/webplugins on the SD card
+      description: >-
+        A plugin is a directory containing plugin.js. The optional manifest.json
+        supplies title, mount point, and the host allowlist. Plugins with no
+        listed hosts have no network access.
+      x-crosspoint-feature-gates: [sd_web_plugins]
+      responses:
+        '200':
+          description: Plugin list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    name:
+                      type: string
+                      description: Directory name, restricted to [A-Za-z0-9_-]
+                    title:
+                      type: string
+                    mount:
+                      type: string
+                      enum: [settings, files]
+                    hosts:
+                      type: array
+                      description: Hosts this plugin may relay or fetch to
+                      items:
+                        type: string
+  /webplugin:
+    get:
+      tags: [features]
+      operationId: getSdWebPluginAsset
+      summary: Serve a file from inside a plugin's own directory
+      description: >-
+        The file path is confined to the plugin directory; absolute paths and
+        ".." segments are rejected. HTML assets are served as
+        application/octet-stream so they cannot execute in the web UI origin.
+      x-crosspoint-feature-gates: [sd_web_plugins]
+      parameters:
+        - name: name
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: file
+          in: query
+          required: true
+          description: Path relative to the plugin directory
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Plugin asset
+        '400':
+          description: Bad plugin name or file path
+        '404':
+          description: Not found
+  /api/webplugin/relay:
+    post:
+      tags: [features]
+      operationId: relaySdWebPluginRequest
+      summary: Make an HTTP request on a plugin's behalf
+      description: >-
+        Lets a plugin page reach a LAN service the browser would refuse to for
+        CORS reasons. The target host must appear in the plugin's manifest
+        allowlist. TLS peer verification is not performed, matching the rest of
+        this firmware; the allowlist is the control.
+      x-crosspoint-feature-gates: [sd_web_plugins]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [plugin, url]
+              properties:
+                plugin:
+                  type: string
+                method:
+                  type: string
+                  enum: [GET, POST, PUT, DELETE]
+                  default: GET
+                url:
+                  type: string
+                headers:
+                  type: object
+                  additionalProperties:
+                    type: string
+                body:
+                  type: string
+      responses:
+        '200':
+          description: Upstream response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: integer
+                  body:
+                    type: string
+                  headers:
+                    type: array
+                    description: Ordered [name, value] pairs, duplicates preserved
+                    items:
+                      type: array
+                      items:
+                        type: string
+        '400':
+          description: Malformed, oversized, or unsupported request
+        '403':
+          description: Host not listed in this plugin's manifest
+        '404':
+          description: Unknown plugin
+        '502':
+          description: Upstream request failed or response too large
+  /api/webplugin/fetch:
+    post:
+      tags: [features]
+      operationId: fetchSdWebPluginFile
+      summary: Stream a URL to a file inside the plugin's directory
+      x-crosspoint-feature-gates: [sd_web_plugins]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [plugin, url, dest]
+              properties:
+                plugin:
+                  type: string
+                url:
+                  type: string
+                dest:
+                  type: string
+                  description: Path relative to the plugin directory
+      responses:
+        '200':
+          description: Bytes written
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  bytes:
+                    type: integer
+        '400':
+          description: Bad destination path or request body
+        '403':
+          description: Host not listed in this plugin's manifest
+        '404':
+          description: Unknown plugin
+        '502':
+          description: Download failed
+  /api/webplugin/fs:
+    post:
+      tags: [features]
+      operationId: writeSdWebPluginFile
+      summary: Write a raw body to a file inside the plugin's directory
+      x-crosspoint-feature-gates: [sd_web_plugins]
+      parameters:
+        - name: plugin
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: path
+          in: query
+          required: true
+          description: Path relative to the plugin directory
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+      responses:
+        '200':
+          description: Bytes written
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  bytes:
+                    type: integer
+        '400':
+          description: Bad path
+        '404':
+          description: Unknown plugin
+        '413':
+          description: Body too large
+        '500':
+          description: Write failed
   /api/open-book:
     post:
       tags: [control]

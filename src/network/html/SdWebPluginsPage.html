@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CrossPoint Reader - SD Plugins</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; max-width: 800px; margin: 20px auto; padding: 20px; line-height: 1.6; color: #333; }
+    h1 { margin-top: 0; }
+    .card { border: 1px solid #ddd; padding: 24px; border-radius: 12px; background: #f9f9f9; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin-bottom: 20px; }
+    .hint { color: #666; font-size: 0.85rem; margin-top: 4px; }
+    .hosts { font-size: 0.8rem; color: #555; margin-top: 6px; }
+    .hosts code { background: #fff; padding: 2px 5px; border-radius: 3px; border: 1px solid #ccc; }
+    .hosts.none { color: #856404; }
+    .err { background: #f8d7da; color: #721c24; padding: 10px 14px; border-radius: 6px; }
+    code { font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <h1>SD Plugins</h1>
+
+  <div class="card" id="intro">
+    <p>Plugins loaded from <code>/.crosspoint/webplugins/</code> on the SD card. Each
+      plugin is a folder containing <code>plugin.js</code> and an optional
+      <code>manifest.json</code>. Adding one needs no firmware change.</p>
+    <p class="hint">A plugin can only reach hosts it lists in its manifest. A plugin
+      with no listed hosts gets no network access.</p>
+  </div>
+
+  <div id="plugin-container"></div>
+  <div class="card" id="empty" style="display:none">
+    <p>No plugins found.</p>
+    <p class="hint">Create <code>/.crosspoint/webplugins/&lt;name&gt;/plugin.js</code> on the
+      SD card, then reload this page.</p>
+  </div>
+
+  <script>
+  // Browser-side host for SD-resident plugins. Discovers plugins via
+  // /api/webplugins, loads each plugin.js, and hands its registered render
+  // function a container plus a small api. The api is the only route a plugin
+  // has to device capabilities, and every call is namespaced to the plugin so
+  // the firmware can check it against that plugin's manifest.
+  window.CrossPoint = window.CrossPoint || {
+    _pending: null,
+    registerPlugin(fn) { this._pending = fn; },
+    async _post(path, body) {
+      const r = await fetch(path, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      if (!r.ok) {
+        let detail = '';
+        try { detail = (await r.json()).error || ''; } catch (e) {}
+        throw new Error(path + ' ' + r.status + (detail ? ': ' + detail : ''));
+      }
+      return r.json();
+    },
+    // Ask the device to make an HTTP request. Resolves to { status, body, headers },
+    // where headers is an ordered list of [name, value] pairs so duplicates
+    // (every Set-Cookie) survive.
+    relay(plugin, method, url, headers, body) {
+      return this._post('/api/webplugin/relay', {
+        plugin, method, url, headers: headers || {}, body: body || ''
+      });
+    },
+    // Fold Set-Cookie values from a relay response into a Cookie header string,
+    // so a plugin can carry a session across calls. This just reads the standard
+    // header; it ascribes no meaning to the contents.
+    cookiesFrom(resp, existing) {
+      const jar = {};
+      (existing || '').split(';').forEach((p) => {
+        const i = p.indexOf('='); if (i > 0) jar[p.slice(0, i).trim()] = p.slice(i + 1).trim();
+      });
+      ((resp && resp.headers) || []).forEach(([name, value]) => {
+        if (String(name).toLowerCase() !== 'set-cookie') return;
+        const first = String(value).split(';')[0];
+        const i = first.indexOf('='); if (i > 0) jar[first.slice(0, i).trim()] = first.slice(i + 1).trim();
+      });
+      return Object.keys(jar).map((k) => k + '=' + jar[k]).join('; ');
+    },
+    // Stream a URL straight to SD, so large assets never pass through the heap
+    // or the browser. dest is relative to the plugin's own directory.
+    fetchToSd(plugin, url, dest) {
+      return this._post('/api/webplugin/fetch', { plugin, url, dest });
+    },
+    async writeFile(plugin, path, dataB64) {
+      const binary = atob(dataB64 || '');
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      const url = '/api/webplugin/fs?plugin=' + encodeURIComponent(plugin) +
+        '&path=' + encodeURIComponent(path);
+      const r = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/octet-stream' },
+        body: bytes
+      });
+      if (!r.ok) {
+        let detail = '';
+        try { detail = (await r.json()).error || ''; } catch (e) {}
+        throw new Error('/api/webplugin/fs ' + r.status + (detail ? ': ' + detail : ''));
+      }
+      return r.json();
+    }
+  };
+
+  function describeHosts(hosts) {
+    const el = document.createElement('div');
+    el.className = 'hosts' + (hosts && hosts.length ? '' : ' none');
+    if (!hosts || !hosts.length) {
+      el.textContent = 'No network access (no hosts listed in manifest.json).';
+      return el;
+    }
+    el.appendChild(document.createTextNode('May contact: '));
+    hosts.forEach((h, i) => {
+      if (i) el.appendChild(document.createTextNode(', '));
+      const code = document.createElement('code');
+      code.textContent = h;   // textContent, not innerHTML: manifest is untrusted
+      el.appendChild(code);
+    });
+    return el;
+  }
+
+  async function loadPlugins() {
+    const host = document.getElementById('plugin-container');
+    let list;
+    try {
+      list = await (await fetch('/api/webplugins')).json();
+    } catch (e) {
+      host.innerHTML = '<div class="card err">Could not read the plugin list.</div>';
+      return;
+    }
+
+    if (!list.length) {
+      document.getElementById('empty').style.display = '';
+      return;
+    }
+
+    for (const p of list) {
+      const container = document.createElement('div');
+      container.className = 'card';
+      container.id = 'plugin-' + p.name;
+      const heading = document.createElement('h2');
+      heading.textContent = p.title || p.name;
+      container.appendChild(heading);
+      container.appendChild(describeHosts(p.hosts));
+      const mount = document.createElement('div');
+      container.appendChild(mount);
+      host.appendChild(container);
+
+      CrossPoint._pending = null;
+      try {
+        await new Promise((resolve, reject) => {
+          const s = document.createElement('script');
+          s.src = '/webplugin?name=' + encodeURIComponent(p.name) + '&file=plugin.js';
+          s.onload = resolve;
+          s.onerror = () => reject(new Error('load ' + p.name));
+          document.body.appendChild(s);
+        });
+        if (typeof CrossPoint._pending === 'function') {
+          CrossPoint._pending(mount, {
+            name: p.name,
+            hosts: p.hosts || [],
+            relay: (m, u, h, b) => CrossPoint.relay(p.name, m, u, h, b),
+            cookiesFrom: (resp, existing) => CrossPoint.cookiesFrom(resp, existing),
+            fetchToSd: (u, dest) => CrossPoint.fetchToSd(p.name, u, dest),
+            writeFile: (path, d) => CrossPoint.writeFile(p.name, path, d),
+            pluginFile: (f) => '/webplugin?name=' + encodeURIComponent(p.name) +
+              '&file=' + encodeURIComponent(f)
+          });
+        }
+      } catch (e) {
+        const failed = document.createElement('p');
+        failed.className = 'err';
+        failed.textContent = 'Failed to load this plugin.';
+        mount.appendChild(failed);
+      }
+    }
+  }
+
+  loadPlugins();
+  </script>
+</body>
+</html>

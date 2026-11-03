@@ -69,6 +69,7 @@ FEATURES = [
     'remote_keyboard_input',
     'dark_mode',
     'web_wallpaper_plugin',
+    'sd_web_plugins',
     'user_fonts',
     'smart_network',
     'reading_stats',

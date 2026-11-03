@@ -18,6 +18,7 @@
 #include "features/ota_updates/Registration.h"
 #include "features/pokemon_party/Registration.h"
 #include "features/remote_keyboard_input/Registration.h"
+#include "features/sd_web_plugins/Registration.h"
 #include "features/status_overlay/Registration.h"
 #include "features/terminus_sleep/Registration.h"
 #include "features/todo_planner/Registration.h"
@@ -58,6 +59,7 @@ void registerFeatureModules() {
   features::web_pokemon_party::registerFeature();
   features::web_pokemon_wallpaper::registerFeature();
   features::web_wallpaper::registerFeature();
+  features::sd_web_plugins::registerFeature();
   features::web_wifi_setup::registerFeature();
   features::lyra_theme::registerFeature();
   features::minimal_theme::registerFeature();

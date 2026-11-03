@@ -2932,6 +2932,17 @@
                 <div class="card-toggle"><span class="toggle-box"></span></div>
               </label>
 
+              <label class="skill-card" data-feature="sd_web_plugins" data-node-id="sd_web_plugins">
+                <input type="checkbox" id="sd_web_plugins" data-feature="sd_web_plugins" />
+                <div class="card-icon"><span>&#x25EB;</span></div>
+                <div class="card-body">
+                  <div class="card-name">SD Web Plugins <span class="card-wip-badge">WIP</span></div>
+                  <div class="card-size"></div>
+                  <div class="card-desc">Browser-side plugins loaded from /.crosspoint/webplugins on the SD card, each confined to its declared hosts</div>
+                </div>
+                <div class="card-toggle"><span class="toggle-box"></span></div>
+              </label>
+
               <label class="skill-card" data-feature="wifi_clock" data-node-id="wifi_clock">
                 <input type="checkbox" id="wifi_clock" data-feature="wifi_clock" />
                 <div class="card-icon"><span>&#x25F4;</span></div>
@@ -3694,7 +3705,7 @@
       const HUB_FEATURES = {
         reader_hub: ["markdown", "xtc_support", "epub_support", "book_images", "hyphenation", "todo_planner", "notes", "anki_support", "dictionary_lookup", "text_selection", "annotations", "per_book_settings", "reading_stats", "focus_reading", "guide_dots"],
         interface_hub: ["opendyslexic_fonts", "notosans_fonts", "bookerly_fonts", "lexenddeca_fonts", "bitter_fonts", "chareink_fonts", "home_media_picker", "lyra_theme", "visual_cover_picker", "image_sleep", "web_wallpaper_plugin", "pokemon_wallpaper_plugin", "pokemon_party", "dark_mode", "user_fonts", "minimal_theme"],
-        network_hub: ["background_server", "smart_network", "terminus_sleep", "opds", "books_tab_ui", "web_wifi_setup", "ble_wifi_provisioning", "ota_updates", "wifi_clock", "roman_clock_sleep", "haiku_clock_sleep", "remote_control", "remote_keyboard_input", "integrations", "koreader_sync", "calibre_sync"],
+        network_hub: ["background_server", "smart_network", "terminus_sleep", "opds", "books_tab_ui", "web_wifi_setup", "ble_wifi_provisioning", "ota_updates", "sd_web_plugins", "wifi_clock", "roman_clock_sleep", "haiku_clock_sleep", "remote_control", "remote_keyboard_input", "integrations", "koreader_sync", "calibre_sync"],
       };
 
       const NOTE_FEATURES = {};

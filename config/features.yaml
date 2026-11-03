@@ -327,6 +327,28 @@ features:
     owner: ''
     category: ''
     user_selectable: true
+  sd_web_plugins:
+    macro: ENABLE_SD_WEB_PLUGINS
+    label: SD Web Plugins
+    description: Load browser-side plugins from /.crosspoint/webplugins on the SD card at /plugins/sd — each confined to its own directory and to the hosts it declares
+    estimated_size_kib: 16
+    implemented: true
+    stable: false
+    requires_all: []
+    requires_any: []
+    conflicts: []
+    recommends:
+      - background_server
+    default: 0
+    track_override: false
+    in_catalog: true
+    default_comment: |-
+      Browser-side plugins loaded from /.crosspoint/webplugins on the SD card.
+      Adding a plugin needs no firmware change; each one is confined to its own
+      directory and to the hosts it declares in manifest.json.
+    owner: ''
+    category: ''
+    user_selectable: true
   pokemon_wallpaper_plugin:
     macro: ENABLE_POKEMON_WALLPAPER_PLUGIN
     label: Pokemon Wallpaper
@@ -1040,6 +1062,7 @@ profiles:
       terminus_sleep: true
       home_media_picker: true
       web_wallpaper_plugin: true
+      sd_web_plugins: true
       pokemon_wallpaper_plugin: true
       pokemon_party: true
       remote_control: true
@@ -1086,6 +1109,7 @@ compile:
     - pokemon_wallpaper_plugin
     - pokemon_party
     - web_wallpaper_plugin
+    - sd_web_plugins
     - anki_support
     - text_selection
     - annotations
@@ -1164,6 +1188,7 @@ compile:
     - ENABLE_POKEMON_WALLPAPER_PLUGIN
     - ENABLE_POKEMON_PARTY
     - ENABLE_WEB_WALLPAPER_PLUGIN
+    - ENABLE_SD_WEB_PLUGINS
     - ENABLE_ANKI_SUPPORT
     - ENABLE_TEXT_SELECTION
     - ENABLE_ANNOTATIONS

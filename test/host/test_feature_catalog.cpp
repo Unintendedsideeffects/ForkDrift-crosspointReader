@@ -43,6 +43,7 @@ TEST_CASE("testFeatureCatalogApi") {
   CHECK(core::FeatureCatalog::isEnabled("home_media_picker") == (ENABLE_HOME_MEDIA_PICKER != 0));
   CHECK(core::FeatureCatalog::isEnabled("notes") == (ENABLE_NOTES != 0));
   CHECK(core::FeatureCatalog::isEnabled("pokemon_party") == (ENABLE_POKEMON_PARTY != 0));
+  CHECK(core::FeatureCatalog::isEnabled("sd_web_plugins") == (ENABLE_SD_WEB_PLUGINS != 0));
   CHECK(core::FeatureCatalog::isEnabled("remote_keyboard_input") == (ENABLE_REMOTE_KEYBOARD_INPUT != 0));
   CHECK(core::FeatureCatalog::isEnabled("missing_feature") == false);
   CHECK(core::FeatureCatalog::find("missing_feature") == nullptr);

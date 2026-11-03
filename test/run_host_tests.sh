@@ -110,6 +110,7 @@ g++ -std=c++20 -O0 -g -Wno-narrowing \
   -I"$ROOT_DIR/lib/HttpHeader" \
   -I"$ROOT_DIR/lib/HttpOrigin" \
   -I"$ROOT_DIR/lib/KOReaderSync" \
+  -I"$ROOT_DIR/lib/SdWebPlugin" \
   -I"$ROOT_DIR/lib/GfxRenderer" \
   -I"$ROOT_DIR/lib/OpdsParser" \
   -I"$ROOT_DIR/lib/JsonParser" \
@@ -128,6 +129,7 @@ g++ -std=c++20 -O0 -g -Wno-narrowing \
   "$ROOT_DIR/lib/OpdsParser/OpdsParser.cpp" \
   "$ROOT_DIR/lib/JsonParser/StreamingJsonParser.cpp" \
   "$ROOT_DIR/lib/JsonParser/ReleaseJsonParser.cpp" \
+  "$ROOT_DIR/lib/SdWebPlugin/SdWebPluginPolicy.cpp" \
   "$ROOT_DIR/src/network/wifi/BleCredentialParser.cpp" \
   "$ROOT_DIR/src/network/server/AssetReadApi.cpp" \
   "$ROOT_DIR/src/network/server/FileListApi.cpp" \
