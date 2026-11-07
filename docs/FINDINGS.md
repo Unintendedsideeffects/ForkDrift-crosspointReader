@@ -2305,3 +2305,56 @@ max single-fragment word length (unchanged: 200 bytes, both before and after).
   3. `refs/archive/agent-copies/wt-codex-harness` also contained `CMD:ACTIVITY:<id>` / `CMD:ACTIVITY:?`, `ActivityLaunchRegistry.h`, `HomeActionRegistry` / `SettingsActionRegistry` enumeration visitors, and `SimulatorSmokeTest` `FORKDRIFT_SIMULATOR_ACTIVITY`; those were intentionally excluded per user decision (`CMD:GOTO` already covers harness navigation).
 - **Why not fixed here**: out of scope for Step 3 (scoped to porting `CMD:BTN:<NAME>:<heldMs>`, `VirtualButtonState`, `test_virtual_button_state.cpp`, and `device_walk.py` held press support).
 - **Status**: open
+
+## 2026-11-06T23:15Z — Dead duplicate WebSocket-upload state in `CrossPointWebServer.cpp` anonymous namespace
+- **Found by**: claude — ad hoc (implicit-state-machine sweep, read-only)
+- **Where**: `src/network/server/CrossPointWebServer.cpp:89-101` (anonymous namespace opened at line 70) vs members `src/network/server/CrossPointWebServer.h:121-135`
+- **What**: The file declares namespace-scope `wsUploadFile` (a `HalFile`), `wsUploadFileName`/`wsUploadPath`/`wsLastCompleteName` (`String`), `wsUploadInProgress`, `wsUploadStartTime`, `wsUploadClientNum`, `wsLastCompleteAt`, etc. with the same names as the class members. Every use (`WsUploadHandlers.cpp`, `getWsUploadStatus`, the stop path at `:413`) is inside a `CrossPointWebServer::` member, so the members shadow them and the globals are never read or written. They are a stale second copy of the upload state machine that still costs static DRAM, and a future free helper in that namespace would silently bind to the wrong copy.
+- **Why not fixed here**: out of scope for a read-only sweep (no source edits).
+- **Status**: open
+
+## 2026-11-06T23:15Z — `XtcReaderActivity::renderInProgress` is never set; Txt/Xtc task-exit flags unused
+- **Found by**: claude — ad hoc (implicit-state-machine sweep, read-only)
+- **Where**: `src/activities/reader/XtcReaderActivity.h:24-26`, `src/activities/reader/XtcReaderActivity.cpp:106`, `src/activities/reader/TxtReaderActivity.h:30-31`
+- **What**: `renderInProgress` is only ever read (`if (renderInProgress.load()) return;` at `XtcReaderActivity.cpp:106`); nothing stores to it, so the input-during-render guard is dead. `exitTaskRequested`/`taskHasExited` in both readers have zero uses (`TaskShutdown.h::requestExit` is not called by either). Vestiges of a removed render task: either the guard is needed again (render on a task) and must be wired, or all three fields should go.
+- **Why not fixed here**: out of scope for a read-only sweep (no source edits).
+- **Status**: open
+
+## 2026-11-06T23:23Z — Vestigial control flags: declared, never read or written
+- **Found by**: claude — ad hoc (implicit-state-machine sweep, read-only)
+- **Where**: `src/CrossPointState.h:35` (`showBootScreen`), `src/activities/home/HomeActivity.h:81` (`updateRequired`), `src/activities/home/MyLibraryActivity.h:24` (`pendingSubActivityExit`), `src/activities/home/RecentBooksActivity.h:34` (`longPressFired`), `src/activities/reader/EpubReaderActivity.h:56` (`skipNextButtonCheck`), `src/activities/reader/KOReaderSyncActivity.h:67` (`wifiActivated`), `src/activities/reader/{Txt,Xtc}ReaderActivity.h` (`displayTaskHandle`)
+- **What**: A whole-tree, declaration-aware identifier count (comments/strings stripped, test/ and vendored code excluded) finds no reference to these members beyond their declaration. They are remnants of removed state machines; `skipNextButtonCheck`'s comment ("Skip button processing for one frame after subactivity exit") describes behaviour that no longer exists. Complements the earlier `renderInProgress`/`exitTaskRequested` entry.
+- **Why not fixed here**: out of scope for a read-only sweep (no source edits).
+- **Status**: open
+
+## 2026-11-06T23:32Z — Phantom-input render guard silently disabled: `renderPending` / `renderInProgress` setters lost (regression of d0b8a816d)
+- **Found by**: claude — ad hoc (implicit-state-machine sweep, read-only; write-site index over all first-party code)
+- **Where**: `src/activities/Activity.h:40,43` (`renderPending`, read via `isRenderPending()`), `src/activities/reader/MarkdownReaderActivity.cpp:158` (gate), `src/activities/reader/XtcReaderActivity.h:26` + `.cpp:106` (`renderInProgress` gate)
+- **What**: Commit `d0b8a816d` ("fix(input): prevent phantom page-turns and repeated long-press back") added `renderPending` (set in `requestUpdate`, cleared after render) and per-reader `renderInProgress` bracketing `renderScreen()`, and gated page-turn input on them. Today no code anywhere stores to either atomic (whole-tree search: only the declaration and the `.load()` reads remain), so both gates are permanently open and the phantom page-turn fix is inert. The Txt reader's gate is gone entirely. This is the root cause behind the earlier `renderInProgress` entry in this file. Regression class: setter lost in a later refactor/merge while the reader survived.
+- **Why not fixed here**: out of scope for a read-only sweep (no source edits). Per the regression ladder a fix needs a reproducing test (render in flight + injected page-turn).
+- **Status**: open
+
+## 2026-11-06T23:32Z — `activityManagerReady` never set: safe mode always takes the raw-screen fallback
+- **Found by**: claude — ad hoc (implicit-state-machine sweep, read-only)
+- **Where**: `src/main.cpp:195` (declared `false`), `src/main.cpp:230` (only read)
+- **What**: No code assigns `activityManagerReady = true`, so `enterSafeMode()` can never route through `activityManager.goToFullScreenMessage` and always calls `renderSafeModeScreen()`. Either the assignment after ActivityManager init was lost, or the branch and flag are dead and should be removed.
+- **Why not fixed here**: out of scope for a read-only sweep (no source edits).
+- **Status**: open
+
+## 2026-11-07T10:30Z — Power-as-Confirm in reader mode is a port orphan: `allowPowerAsConfirm` is passed but never consumed
+- **Found by**: agy (Gemini 3.8 Flash) per-file sweep, verified by claude — implicit-state-machine inventory (`docs/state-machines/`)
+- **Where**: `src/activities/util/IntervalSelectionActivity.h:28,35,47`; caller `src/activities/reader/EpubReaderActivity.cpp:1333` passes `true`
+- **What**: 33aecd37d ported CrossInk's custom sleep-timer picker including `allowPowerAsConfirmInReaderMode() override`, but not the base plumbing it overrides (CrossInk: `virtual bool allowPowerAsConfirmInReaderMode()` in `Activity.h`, consumed by `ActivityManager` via `mappedInput.setPowerAsConfirmInReaderMode(...)`). 888880ff4 then fixed the compile error by dropping `override`, leaving the flag and getter unread. The auto-page-turn picker therefore asks for Power-as-Confirm and silently doesn't get it. Same class as the merge-loss orphans.
+- **Why not fixed here**: out of scope for a read-only sweep. Decide: port the plumbing (CrossInk overrides it in ~8 activities) or delete the flag and the `true` argument.
+- **Status**: open
+
+## 2026-11-07T10:30Z — More dead control state found by the per-file sweep
+- **Found by**: agy (Gemini 3.8 Flash) per-file sweep, each verified by claude with a whole-tree grep
+- **Where / What**:
+  - `src/network/background/BackgroundWebServer.h:50` `sessionBlocked`: only ever assigned `false` (`.cpp:266`), so the guard at `.cpp:274` never fires. The `= true` setter was removed **on purpose** in 279177c28 (the sticky 20-min block); the flag, clear and guard are leftovers — delete, do not restore.
+  - `src/activities/reader/ReaderActivity.h:13` `currentBookPath`: written at `.cpp:46,56,62,76`, never read.
+  - `lib/GfxRenderer/Bitmap.h:97-98` `errorCurRow`/`errorNextRow`: never allocated or used, only `delete[]`'d in the destructor; dithering moved to `FloydSteinbergDitherer` (`BitmapHelpers.h`), whose same-named members are live.
+  - `open-x4-sdk/libs/display/EInkDisplay/include/EInkDisplay.h:150` `_x3GrayState.lastBaseWasPartial` (written `.cpp:786`) and `:172` `drawGrayscale` (only ever set `false`): never read.
+  - `lib/hal/HalStorage.h:60` `initialized`: never referenced.
+- **Why not fixed here**: out of scope for a read-only sweep.
+- **Status**: open
