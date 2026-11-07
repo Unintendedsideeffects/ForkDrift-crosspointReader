@@ -642,6 +642,24 @@ bool probeImageInfo(const uint8_t *data, size_t size, int &width, int &height,
         marker="esp_ota_set_boot_partition",
     )
 
+    # 11) JPEGDEC stub gaps: bitbank2's getLastError() codes (same values as
+    # the real enum), used by JpegToFramebufferConverter's error names.
+    _replace_once(
+        os.path.join(src, "JPEGDEC.h"),
+        "#define JPEG_MODE_PROGRESSIVE 1\n",
+        "#define JPEG_MODE_PROGRESSIVE 1\n\n"
+        "// Error codes returned by getLastError()\n"
+        "enum {\n"
+        "  JPEG_SUCCESS = 0,\n"
+        "  JPEG_INVALID_PARAMETER,\n"
+        "  JPEG_DECODE_ERROR,\n"
+        "  JPEG_UNSUPPORTED_FEATURE,\n"
+        "  JPEG_INVALID_FILE,\n"
+        "  JPEG_ERROR_MEMORY\n"
+        "};\n",
+        marker="JPEG_ERROR_MEMORY",
+    )
+
     if _missing_patches:
         for path, marker in _missing_patches:
             print("patch_simulator_hal: missing anchor for marker '%s' in file %s" % (marker, path))

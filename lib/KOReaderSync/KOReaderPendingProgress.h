@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <cstddef>
 #include <string>
 #include <utility>
@@ -26,11 +27,11 @@ constexpr size_t kMaxRecords = 8;
 // Newest position for a document replaces the older one; past the cap the
 // oldest record goes. Records are kept oldest-first.
 inline void upsert(std::vector<KOReaderPendingProgress>& records, KOReaderPendingProgress record) {
-  for (auto it = records.begin(); it != records.end(); ++it) {
-    if (it->document == record.document) {
-      records.erase(it);
-      break;
-    }
+  const auto existing = std::find_if(records.begin(), records.end(), [&record](const KOReaderPendingProgress& r) {
+    return r.document == record.document;
+  });
+  if (existing != records.end()) {
+    records.erase(existing);
   }
   records.push_back(std::move(record));
   while (records.size() > kMaxRecords) {
@@ -41,11 +42,11 @@ inline void upsert(std::vector<KOReaderPendingProgress>& records, KOReaderPendin
 // Drops `pushed` once the server has it, unless the book was closed again at a
 // different position while the push was in flight (that newer record stays).
 inline void removePushed(std::vector<KOReaderPendingProgress>& records, const KOReaderPendingProgress& pushed) {
-  for (auto it = records.begin(); it != records.end(); ++it) {
-    if (it->document == pushed.document && it->xpath == pushed.xpath) {
-      records.erase(it);
-      return;
-    }
+  const auto match = std::find_if(records.begin(), records.end(), [&pushed](const KOReaderPendingProgress& r) {
+    return r.document == pushed.document && r.xpath == pushed.xpath;
+  });
+  if (match != records.end()) {
+    records.erase(match);
   }
 }
 

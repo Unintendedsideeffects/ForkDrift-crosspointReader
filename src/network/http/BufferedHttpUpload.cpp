@@ -190,7 +190,7 @@ void BufferedHttpUploadSession::handleUpload(WebServer* server, const BufferedHt
         const size_t space = kBufferSize - uploadBufferPos;
         const size_t toCopy = (remaining < space) ? remaining : space;
 
-        memcpy(uploadBuffer.get() + uploadBufferPos, data, toCopy);
+        memcpy(&uploadBuffer[uploadBufferPos], data, toCopy);
         uploadBufferPos += toCopy;
         data += toCopy;
         remaining -= toCopy;
