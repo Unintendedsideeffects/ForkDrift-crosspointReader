@@ -50,4 +50,5 @@ ignore_names = [
     "parse_workflow_cmd_enables",
     "parse_workflow_inputs",
     "rts",
+    "strip_generated_banner",  # used only by test/test_feature_*.py
 ]

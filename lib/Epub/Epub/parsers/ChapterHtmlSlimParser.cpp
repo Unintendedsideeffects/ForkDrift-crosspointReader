@@ -47,7 +47,6 @@ constexpr size_t MAX_ANCHORS_PER_CHAPTER = 1024;
 // 15348 bytes, on a footnote-dense technical book.
 constexpr size_t MAX_FOOTNOTES_PER_CHAPTER = 512;
 
-
 // Read a JPEG/PNG's dimensions by streaming its header, allocating nothing.
 //
 // The alternative -- ImageToFramebufferDecoder::getDimensions() -- instantiates

@@ -1012,9 +1012,8 @@ void SettingsActivity::render(RenderLock&&) {
       true, [&settings](int i) { return settings[i].type == SettingType::SECTION_HEADER; });
 
   // Draw help text
-  const bool isSleepSetting =
-      selectedSettingIndex > 0 && selectedSettingIndex <= settingsCount &&
-      (*currentSettings)[selectedSettingIndex - 1].nameId == StrId::STR_TIME_TO_SLEEP;
+  const bool isSleepSetting = selectedSettingIndex > 0 && selectedSettingIndex <= settingsCount &&
+                              (*currentSettings)[selectedSettingIndex - 1].nameId == StrId::STR_TIME_TO_SLEEP;
   const auto confirmLabel = (selectedSettingIndex == 0)
                                 ? I18N.get(categoryNames[(selectedCategoryIndex + 1) % categoryCount])
                                 : (isSleepSetting ? tr(STR_SELECT) : tr(STR_TOGGLE));

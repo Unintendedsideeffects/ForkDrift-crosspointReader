@@ -266,7 +266,8 @@ TEST_CASE("swarm review 2026-10-26: cover and truncation fixes stay in place") {
   CHECK(section.find("ParsedText::resetHeapTruncationTally();", build) < section.find("return false;", build));
   // A truncation refusal keeps resident-only CSS (partial parse, never cached);
   // cached rules are released, not just cleared, since the next build reloads them.
-  CHECK(section.find("if (cssParser && cssParser->hasCache()) {\n      cssParser->releaseMemory();") != std::string::npos);
+  CHECK(section.find("if (cssParser && cssParser->hasCache()) {\n      cssParser->releaseMemory();") !=
+        std::string::npos);
   CHECK(section.find("if (cssParser) {\n      cssParser->clear();") == std::string::npos);
 
   const std::string reader = slurp("src/activities/reader/EpubReaderActivity.cpp");
