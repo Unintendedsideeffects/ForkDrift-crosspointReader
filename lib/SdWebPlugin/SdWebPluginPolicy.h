@@ -40,6 +40,14 @@ bool isValidPluginName(const std::string& name);
 // checking for the substring would wrongly reject a file named "a..b".
 bool isSafeRelativePath(const std::string& path);
 
+// Whether a relative path inside a plugin directory is a permissible target for
+// write routes (POST /api/webplugin/fs and fetch). Writes are a narrower set
+// than reads: a plugin's code and manifest are installed from the SD card only,
+// so manifest.json, JavaScript, and markup that a browser would execute are
+// refused. Comparisons are case-insensitive and dot-terminated segments are
+// refused because FAT ignores case and strips trailing dots.
+bool isWritablePluginPath(const std::string& relativePath);
+
 // Absolute SD path for a file inside a plugin directory. Returns an empty
 // string unless both components pass their checks, so callers cannot forget to
 // validate before building the path.

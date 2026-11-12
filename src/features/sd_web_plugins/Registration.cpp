@@ -390,7 +390,12 @@ void handleFetch(WebServer* server) {
 
   // The destination is confined to the plugin's own directory for the same
   // reason the asset route is: a plugin must not be able to overwrite firmware
-  // state, another plugin's files, or the user's books.
+  // state, another plugin's files, or the user's books. Writes are also refused
+  // when the target is code or the manifest.
+  if (!sdwebplugin::isWritablePluginPath(dest)) {
+    sendJsonError(server, 403, "Plugin code and manifest cannot be written over the network");
+    return;
+  }
   const std::string destPath = sdwebplugin::resolvePluginFilePath(pluginName, dest);
   if (destPath.empty()) {
     sendJsonError(server, 400, "Bad destination path");
@@ -442,6 +447,11 @@ void handleFsWrite(WebServer* server) {
   PluginEntry plugin;
   if (!findPlugin(pluginName, plugin)) {
     sendJsonError(server, 404, "Unknown plugin");
+    return;
+  }
+
+  if (!sdwebplugin::isWritablePluginPath(relative)) {
+    sendJsonError(server, 403, "Plugin code and manifest cannot be written over the network");
     return;
   }
 
