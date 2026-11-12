@@ -261,9 +261,10 @@ def run_checks(base_url: str):
                 "active": True,
                 "id": 42,
                 "title": "WiFi Password",
-                "text": "draft",
+                "text": "",
                 "maxLength": 64,
                 "isPassword": True,
+                "hasValue": True,
                 "claimedBy": "android",
             },
             "userFontScan": {"families": 2, "activeLoaded": True},
@@ -282,6 +283,7 @@ def run_checks(base_url: str):
     expect("error_code" not in ota, "/api/ota/check should not expose legacy error_code")
     remote_keyboard = get_json(base_url, "/api/remote-keyboard/session")
     expect(remote_keyboard["active"] is True and remote_keyboard["id"] == 42, "/api/remote-keyboard/session should expose session snapshot")
+    expect(remote_keyboard["text"] == "" and remote_keyboard["hasValue"] is True, "/api/remote-keyboard/session should hide text and set hasValue for passwords")
 
     todo = post_form(base_url, "/api/todo/entry", {"type": "todo", "text": "Buy milk"})
     expect(todo.status == 200, f"/api/todo/entry should return 200, got {todo.status}")

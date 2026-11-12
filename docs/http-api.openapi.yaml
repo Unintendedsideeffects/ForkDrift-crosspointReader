@@ -2804,6 +2804,9 @@ components:
           type: integer
         isPassword:
           type: boolean
+        hasValue:
+          type: boolean
+          description: For isPassword sessions text is always empty; hasValue says whether the device already stores a value; submitting an empty string keeps the stored value.
         claimedBy:
           type: string
         lastClaimAt:

@@ -704,7 +704,10 @@ The Android app now supports a global remote keyboard handoff for any on-device 
 - `text`
 - `maxLength`
 - `isPassword`
+- `hasValue`
 - `claimedBy`
+
+For `isPassword` sessions `text` is always empty; `hasValue` says whether the device already stores a value; submitting an empty string keeps the stored value.
 
 **Runtime behavior on firmware:**
 1. Opening the device keyboard starts a remote keyboard session when `remote_keyboard_input` is compiled in.

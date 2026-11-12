@@ -14,8 +14,9 @@ uint32_t RemoteKeyboardSession::begin(std::string newTitle, std::string initialT
   if (nextId == 0) {
     nextId = 1;
   }
+  hadInitialValue = !initialText.empty();
   title = std::move(newTitle);
-  text = std::move(initialText);
+  text = isPassword ? std::string() : std::move(initialText);
   maxLength = newMaxLength;
   password = isPassword;
   claimedBy.clear();
@@ -41,6 +42,7 @@ RemoteKeyboardSession::Snapshot RemoteKeyboardSession::snapshot() const {
   snapshot.text = text;
   snapshot.maxLength = maxLength;
   snapshot.isPassword = password;
+  snapshot.hasValue = hadInitialValue;
   if (activeId != 0 && (millis() - lastClaimAt) <= 2500) {
     snapshot.claimedBy = claimedBy;
     snapshot.lastClaimAt = lastClaimAt;
@@ -98,6 +100,7 @@ void RemoteKeyboardSession::clearLocked() {
   text.clear();
   maxLength = 0;
   password = false;
+  hadInitialValue = false;
   claimedBy.clear();
   lastClaimAt = 0;
   completed = false;
