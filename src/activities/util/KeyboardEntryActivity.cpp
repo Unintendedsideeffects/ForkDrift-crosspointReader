@@ -255,6 +255,10 @@ void KeyboardEntryActivity::loop() {
     if (remoteSessionId != 0 && REMOTE_KEYBOARD_SESSION.takeSubmitted(remoteSessionId, submittedText)) {
       remoteSessionId = 0;  // consumed; endRemoteSession() must not cancel it
       endRemoteSession();
+      if (inputType == InputType::Password && submittedText.empty() && !text.empty()) {
+        onCancel();
+        return;
+      }
       onComplete(std::move(submittedText));
       return;
     }

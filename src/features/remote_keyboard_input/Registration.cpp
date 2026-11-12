@@ -28,6 +28,7 @@ void sendSessionSnapshot(WebServer* server) {
     doc["text"] = snapshot.text;
     doc["maxLength"] = snapshot.maxLength;
     doc["isPassword"] = snapshot.isPassword;
+    doc["hasValue"] = snapshot.hasValue;
     if (!snapshot.claimedBy.empty()) {
       doc["claimedBy"] = snapshot.claimedBy;
       doc["lastClaimAt"] = snapshot.lastClaimAt;

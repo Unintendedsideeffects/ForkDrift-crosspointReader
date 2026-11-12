@@ -63,3 +63,36 @@ TEST_CASE("testRemoteKeyboardSessionAndRoutes") {
   CHECK(encodingHeader != server.response().headers.end());
   CHECK(encodingHeader->second == "gzip");
 }
+
+TEST_CASE("remote keyboard never exposes a password field's initial text") {
+  features::remote_keyboard_input::registerFeature();
+  WebServer server;
+  core::WebRouteRegistry::mountAll(&server);
+
+  const uint32_t pwSessionId = REMOTE_KEYBOARD_SESSION.begin("KOReader Password", "stored-secret", 64, true);
+  const auto snap = REMOTE_KEYBOARD_SESSION.snapshot();
+  CHECK(snap.text.empty());
+  CHECK(snap.isPassword);
+  CHECK(snap.hasValue);
+
+  server.setRequest(HTTP_GET, "/api/remote-keyboard/session");
+  CHECK(server.dispatch());
+  CHECK(server.response().statusCode == 200);
+  CHECK(server.response().body.indexOf("stored-secret") == -1);
+  CHECK(server.response().body.indexOf("\"hasValue\":true") != -1);
+
+  REMOTE_KEYBOARD_SESSION.cancel(pwSessionId);
+
+  const uint32_t textSessionId = REMOTE_KEYBOARD_SESSION.begin("Name", "draft", 64, false);
+  const auto textSnap = REMOTE_KEYBOARD_SESSION.snapshot();
+  CHECK(textSnap.text == "draft");
+  CHECK(textSnap.hasValue == true);
+  REMOTE_KEYBOARD_SESSION.cancel(textSessionId);
+
+  const uint32_t emptyPwSessionId = REMOTE_KEYBOARD_SESSION.begin("Empty Password", "", 64, true);
+  const auto emptyPwSnap = REMOTE_KEYBOARD_SESSION.snapshot();
+  CHECK(emptyPwSnap.text.empty());
+  CHECK(emptyPwSnap.isPassword);
+  CHECK(emptyPwSnap.hasValue == false);
+  REMOTE_KEYBOARD_SESSION.cancel(emptyPwSessionId);
+}

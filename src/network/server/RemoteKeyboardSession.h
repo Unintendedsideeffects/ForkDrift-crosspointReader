@@ -16,6 +16,7 @@ class RemoteKeyboardSession {
     std::string text;
     size_t maxLength = 0;
     bool isPassword = false;
+    bool hasValue = false;
     std::string claimedBy;
     unsigned long lastClaimAt = 0;
   };
@@ -42,6 +43,7 @@ class RemoteKeyboardSession {
   std::string text;
   size_t maxLength = 0;
   bool password = false;
+  bool hadInitialValue = false;
   std::string claimedBy;
   unsigned long lastClaimAt = 0;
   bool completed = false;
