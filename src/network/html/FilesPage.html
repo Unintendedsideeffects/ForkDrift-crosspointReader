@@ -3024,8 +3024,8 @@
         item.title = `${img.width}×${img.height} - Cover image (locked)`;
         item.innerHTML = `
           <span class="image-state-badge cover-badge">🔒</span>
-          <img src="${img.dataUrl}" alt="${img.name}" loading="lazy">
-          <div class="image-name">${img.name}</div>
+          <img src="${img.dataUrl}" alt="${escapeHtml(img.name)}" loading="lazy">
+          <div class="image-name">${escapeHtml(img.name)}</div>
         `;
       } else if (isSeparator) {
         // Separator/ornament - locked, cannot be split
@@ -3033,8 +3033,8 @@
         item.title = `${img.width}×${img.height} - Separator (locked)`;
         item.innerHTML = `
           <span class="image-state-badge separator-badge">✦</span>
-          <img src="${img.dataUrl}" alt="${img.name}" loading="lazy">
-          <div class="image-name">${img.name}</div>
+          <img src="${img.dataUrl}" alt="${escapeHtml(img.name)}" loading="lazy">
+          <div class="image-name">${escapeHtml(img.name)}</div>
         `;
       } else {
         // All other images are selectable - all modes allowed
@@ -3091,8 +3091,8 @@
           <div class="image-preview-overlay">
             ${splitLinesHtml}
           </div>
-          <img src="${previewSrc}" alt="${img.name}" loading="lazy">
-          <div class="image-name">${img.name}</div>
+          <img src="${previewSrc}" alt="${escapeHtml(img.name)}" loading="lazy">
+          <div class="image-name">${escapeHtml(img.name)}</div>
         `;
       }
 
@@ -5079,7 +5079,7 @@ async function convertEpubFile(file, progressCallback) {
   // Initialize logging
   clearLog();
   showLog();
-  log(`<strong>${file.name}</strong> <span class="log-detail">(${formatBytes(originalSize)})</span>`, '', 'INFO');
+  log(`<strong>${escapeHtml(file.name)}</strong> <span class="log-detail">(${formatBytes(originalSize)})</span>`, '', 'INFO');
   log(`Quality: ${JPEG_QUALITY}% | Overlap: ${OVERLAP_PERCENT}% | Rotation: ${HANDEDNESS === 'right' ? 'CW' : 'CCW'} | Grayscale: ${ENABLE_GRAYSCALE ? 'ON' : 'OFF'} | Auto-crop: ${ENABLE_AUTO_CROP ? 'ON' : 'OFF'}`, '', 'INFO');
 
   const zip = await JSZip.loadAsync(file);
@@ -5121,7 +5121,7 @@ async function convertEpubFile(file, progressCallback) {
       } catch (imageError) {
         // Log error but continue with original image
         console.error(`Failed to process image ${path}:`, imageError);
-        log(`Warning: Failed to process ${path.split('/').pop()}, using original`, 'warning', 'IMG-ERR');
+        log(`Warning: Failed to process ${escapeHtml(path.split('/').pop())}, using original`, 'warning', 'IMG-ERR');
 
         // Use original image data as fallback
         result = {

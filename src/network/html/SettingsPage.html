@@ -742,14 +742,20 @@
             '<span class="setting-control">';
 
           if (net.saved) {
-            html += '<button class="save-btn" style="padding:4px 10px; font-size:0.7em; background:var(--gray-3); border-color:var(--gray-3);" onclick="forgetWifi(\'' + escapeHtml(net.ssid) + '\')">Forget</button>';
+            html += '<button class="save-btn wifi-forget-btn" style="padding:4px 10px; font-size:0.7em; background:var(--gray-3); border-color:var(--gray-3);" data-ssid="' + escapeHtml(net.ssid) + '">Forget</button>';
           } else {
-            html += '<button class="save-btn" style="padding:4px 10px; font-size:0.7em;" onclick="connectWifi(\'' + escapeHtml(net.ssid) + '\', ' + secured + ')">Connect</button>';
+            html += '<button class="save-btn wifi-connect-btn" style="padding:4px 10px; font-size:0.7em;" data-ssid="' + escapeHtml(net.ssid) + '" data-secured="' + (secured ? '1' : '0') + '">Connect</button>';
           }
 
           html += '</span></div>';
         });
         container.innerHTML = html;
+        container.querySelectorAll('.wifi-forget-btn').forEach(function(btn) {
+          btn.addEventListener('click', function() { forgetWifi(btn.dataset.ssid); });
+        });
+        container.querySelectorAll('.wifi-connect-btn').forEach(function(btn) {
+          btn.addEventListener('click', function() { connectWifi(btn.dataset.ssid, btn.dataset.secured === '1'); });
+        });
       }
     } catch (e) {
       container.innerHTML = '<p style="font-size: 0.8em; color: var(--black); text-align: center; padding: 10px;">Scan failed</p>';
@@ -922,7 +928,7 @@
     if (!isFolder && !sleepBooksLoaded) loadBookCovers();
   }
 
-  function renderSleepGrid(containerId, items, imgSrcFn, pinCallFn) {
+  function renderSleepGrid(containerId, items, imgSrcFn, pinPathFn, onPin) {
     var grid = document.getElementById(containerId);
     if (!items.length) {
       grid.innerHTML = '<p style="font-size:0.8em;color:var(--gray-5);text-align:center;padding:12px;">No images found</p>';
@@ -932,11 +938,14 @@
     items.forEach(function(item) {
       html += '<div style="text-align:center;">' +
         '<img src="' + escapeHtml(imgSrcFn(item)) + '" style="width:100%;aspect-ratio:3/4;object-fit:cover;border:2px solid var(--gray-7);display:block;" onerror="this.style.display=\'none\'">' +
-        '<button onclick="' + pinCallFn(item) + '" style="width:100%;margin-top:4px;padding:4px;font-family:var(--font-mono);font-size:0.7em;border:1px solid var(--black);background:var(--white);cursor:pointer;">Pin</button>' +
+        '<button class="sleep-pin-btn" data-pin-path="' + escapeHtml(pinPathFn(item)) + '" style="width:100%;margin-top:4px;padding:4px;font-family:var(--font-mono);font-size:0.7em;border:1px solid var(--black);background:var(--white);cursor:pointer;">Pin</button>' +
         '</div>';
     });
     html += '</div>';
     grid.innerHTML = html;
+    grid.querySelectorAll('.sleep-pin-btn').forEach(function(btn) {
+      btn.addEventListener('click', function() { onPin(btn.dataset.pinPath); });
+    });
   }
 
   async function loadSleepImages() {
@@ -947,7 +956,8 @@
       var images = await resp.json();
       renderSleepGrid('sleep-images-grid', images,
         function(img) { return '/download?path=' + encodeURIComponent(img.path); },
-        function(img) { return 'pinSleepImage(' + JSON.stringify(img.path) + ')'; }
+        function(img) { return img.path; },
+        pinSleepImage
       );
     } catch(e) {
       grid.innerHTML = '<p style="font-size:0.8em;text-align:center;padding:12px;">Error loading images</p>';
@@ -964,7 +974,8 @@
       var withCovers = books.filter(function(b) { return b.hasCover; });
       renderSleepGrid('sleep-books-grid', withCovers,
         function(b) { return '/api/cover?path=' + encodeURIComponent(b.path); },
-        function(b) { return 'pinBookCover(' + JSON.stringify(b.path) + ')'; }
+        function(b) { return b.path; },
+        pinBookCover
       );
     } catch(e) {
       grid.innerHTML = '<p style="font-size:0.8em;text-align:center;padding:12px;">Error loading books</p>';
