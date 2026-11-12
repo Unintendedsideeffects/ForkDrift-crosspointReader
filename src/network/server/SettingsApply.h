@@ -11,7 +11,11 @@ namespace network {
 struct SettingsApplyTally {
   int appliedCount = 0;
   bool updatedKoreaderSettings = false;
+  bool rejectedCredentialRedirect = false;
 };
+
+bool wasCredentialRedirectRejected();
+void resetCredentialRedirectRejected();
 
 // Applies the values in `doc` to the matching entries in `settings` (matched by
 // SettingInfo::key), validating each per its type (TOGGLE/ENUM/VALUE/STRING) and

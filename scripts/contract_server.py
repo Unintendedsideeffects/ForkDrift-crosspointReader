@@ -124,6 +124,8 @@ def _default_state():
         "settings": [],
         # list[{path, title, author, last_position, last_opened}]
         "recentBooks": [],
+        # list[{name, url, username, password, downloadFolder, headers}]
+        "opdsServers": [],
         # path → {format, percent, page, pageCount, position, spineIndex} | null
         "bookProgress": {},
         # path → pokemon object | null
@@ -149,6 +151,7 @@ def _default_state():
 def _default_mutations():
     return {
         "settingsMutations": [],   # list[dict]
+        "opdsMutations": [],       # list[dict]
         "pinRequests": [],         # list[str]  ("" means clear)
         "todoEntries": [],         # list[[type, text]]
         "todoTodaySaves": [],      # list[dict]
@@ -299,6 +302,14 @@ class ContractHandler(BaseHTTPRequestHandler):
             elif base == "/api/settings":
                 self._json_response(_state["settings"])
 
+            elif base == "/api/opds":
+                servers = []
+                for s in _state.get("opdsServers", []):
+                    entry = dict(s)
+                    entry.pop("password", None)
+                    servers.append(entry)
+                self._json_response(servers)
+
             elif base == "/api/settings/raw":
                 self._json_response(
                     {entry.get("key", ""): entry.get("value") for entry in _state["settings"]}
@@ -410,6 +421,56 @@ class ContractHandler(BaseHTTPRequestHandler):
                 body = self._parse_json(raw)
                 _mutations["settingsMutations"].append(body)
                 self._text(f"Applied {len(body)} setting(s)")
+
+            elif base == "/api/opds":
+                body = self._parse_json(raw)
+                servers = _state.setdefault("opdsServers", [])
+                if "index" in body and isinstance(body["index"], int):
+                    idx = body["index"]
+                    if idx < 0 or idx >= len(servers):
+                        self._text("Invalid server index", 400)
+                        return
+                    existing = servers[idx]
+                    new_url = body.get("url", "")
+                    existing_url = existing.get("url", "")
+
+                    p_new = urllib.parse.urlparse(new_url)
+                    p_old = urllib.parse.urlparse(existing_url)
+                    port_new = p_new.port or (443 if p_new.scheme.lower() == "https" else 80 if p_new.scheme.lower() == "http" else None)
+                    port_old = p_old.port or (443 if p_old.scheme.lower() == "https" else 80 if p_old.scheme.lower() == "http" else None)
+                    new_origin = (p_new.scheme.lower(), (p_new.hostname or "").lower(), port_new)
+                    old_origin = (p_old.scheme.lower(), (p_old.hostname or "").lower(), port_old)
+
+                    has_password = "password" in body and isinstance(body["password"], str)
+                    if new_origin != old_origin:
+                        if existing.get("password") and not has_password:
+                            self._text("Password required when the server address changes", 400)
+                            return
+                        existing_headers = existing.get("headers", [])
+                        has_headers = "headers" in body and isinstance(body["headers"], list)
+                        inherits_secret_header = False
+                        if not has_headers:
+                            if any(isinstance(h, dict) and h.get("value") for h in existing_headers):
+                                inherits_secret_header = True
+                        else:
+                            for slot, entry in enumerate(body["headers"]):
+                                if isinstance(entry, dict) and entry.get("name") and entry.get("value") is None:
+                                    if slot < len(existing_headers) and isinstance(existing_headers[slot], dict) and existing_headers[slot].get("value"):
+                                        inherits_secret_header = True
+                                        break
+                        if inherits_secret_header:
+                            self._text("Header values required when the server address changes", 400)
+                            return
+
+                    updated = dict(existing)
+                    updated.update(body)
+                    if not has_password and "password" in existing:
+                        updated["password"] = existing["password"]
+                    servers[idx] = updated
+                else:
+                    servers.append(body)
+                _mutations.setdefault("opdsMutations", []).append(body)
+                self._text("OK")
 
             elif base == "/mkdir":
                 body = self._json_body_or_error(raw, contract_message="Use JSON name/path body")

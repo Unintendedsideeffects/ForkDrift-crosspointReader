@@ -4,6 +4,7 @@
 #include "core/registries/HeapReclaimRegistry.h"
 #include "network/server/CrossPointWebServer.h"
 #include "network/server/SettingsApi.h"
+#include "network/server/SettingsApply.h"
 
 namespace {
 constexpr uint32_t kMinHeapForSettingsApply = 16000;
@@ -47,7 +48,12 @@ void CrossPointWebServer::handlePostSettings() {
     return;
   }
 
+  network::resetCredentialRedirectRejected();
   const auto result = network::applySettingsJson(server->arg("plain"));
+  if (network::wasCredentialRedirectRejected()) {
+    server->send(400, "application/json", "{\"error\":\"koPassword required when koServerUrl changes host\"}");
+    return;
+  }
   if (result.statusCode == 500) {
     LOG_WRN("WEB", "Failed to persist settings to SD card");
   } else if (result.ok()) {

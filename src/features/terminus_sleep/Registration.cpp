@@ -719,19 +719,21 @@ void handleTerminusSave(WebServer* server) {
     server->send(400, "application/json", "{\"error\":\"invalid json\"}");
     return;
   }
-  const std::string apiKey = terminus_api::resolveSaveApiKey(doc["api_key"] | "", TERMINUS_STORE.apiKey());
-  const char* deviceId = doc["device_id"] | "";
-  if (apiKey.empty() || deviceId[0] == '\0') {
-    server->send(400, "application/json", "{\"error\":\"api_key and device_id required\"}");
-    return;
-  }
-  const char* model = doc["device_model"] | "";
   const char* url = doc["base_url"] | "";
   const std::string baseUrl = terminus_api::normalizeBaseUrl(url);
   if (!terminus_api::isAllowedRemoteUrl(baseUrl)) {
     server->send(400, "application/json", "{\"error\":\"base_url must be https (or http to a private LAN IP)\"}");
     return;
   }
+  const std::string apiKey =
+      terminus_api::resolveSaveApiKey(doc["api_key"] | "", TERMINUS_STORE.apiKey(), TERMINUS_STORE.baseUrl(), baseUrl);
+  const char* deviceId = doc["device_id"] | "";
+  if (apiKey.empty() || deviceId[0] == '\0') {
+    server->send(400, "application/json",
+                 "{\"error\":\"api_key required (also when base_url changes) and device_id required\"}");
+    return;
+  }
+  const char* model = doc["device_model"] | "";
 
   const int timedRefreshInterval = doc["timed_refresh_interval"] | CrossPointSettings::TIMED_REFRESH_SCREENSAVER;
   if (timedRefreshInterval < CrossPointSettings::TIMED_REFRESH_OFF ||

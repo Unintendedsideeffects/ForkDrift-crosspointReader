@@ -111,11 +111,15 @@ bool parseDisplayManifest(const std::string& json, DisplayManifest& out) {
   return true;
 }
 
-std::string resolveSaveApiKey(const char* posted, const std::string& stored) {
+std::string resolveSaveApiKey(const char* posted, const std::string& stored, const std::string& storedBaseUrl,
+                              const std::string& newBaseUrl) {
   if (posted != nullptr && posted[0] != '\0') {
     return posted;
   }
-  return stored;
+  if (storedBaseUrl.empty() || UrlUtils::sameOrigin(storedBaseUrl, newBaseUrl)) {
+    return stored;
+  }
+  return "";
 }
 
 }  // namespace terminus_api

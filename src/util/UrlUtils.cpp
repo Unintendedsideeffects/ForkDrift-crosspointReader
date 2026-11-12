@@ -1,12 +1,123 @@
 #include "UrlUtils.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cstdio>
 #include <cstdlib>
 
 namespace UrlUtils {
 namespace {
 bool isHexDigit(const char c) { return (c >= '0' && c <= '9') || (c >= 'A' && c <= 'F') || (c >= 'a' && c <= 'f'); }
+
+struct Origin {
+  std::string scheme;
+  std::string host;
+  int port = 0;
+};
+
+bool parseOrigin(const std::string& url, Origin& out) {
+  const size_t schemeEnd = url.find("://");
+  if (schemeEnd == std::string::npos || schemeEnd == 0) {
+    return false;
+  }
+
+  std::string scheme = url.substr(0, schemeEnd);
+  if (!std::isalpha(static_cast<unsigned char>(scheme[0]))) {
+    return false;
+  }
+  for (char& c : scheme) {
+    if (!std::isalnum(static_cast<unsigned char>(c)) && c != '+' && c != '-' && c != '.') {
+      return false;
+    }
+    c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+  }
+
+  int defaultPort = 0;
+  if (scheme == "http") {
+    defaultPort = 80;
+  } else if (scheme == "https") {
+    defaultPort = 443;
+  }
+
+  const size_t authorityStart = schemeEnd + 3;
+  const size_t authorityEnd = url.find_first_of("/?#", authorityStart);
+  const std::string authority =
+      url.substr(authorityStart, authorityEnd == std::string::npos ? std::string::npos : authorityEnd - authorityStart);
+  if (authority.empty()) {
+    return false;
+  }
+
+  std::string hostPort = authority;
+  const size_t userinfoEnd = authority.rfind('@');
+  if (userinfoEnd != std::string::npos) {
+    hostPort = authority.substr(userinfoEnd + 1);
+  }
+  if (hostPort.empty()) {
+    return false;
+  }
+
+  std::string host;
+  std::string portStr;
+  bool hasPort = false;
+
+  if (hostPort.front() == '[') {
+    const size_t closeBracket = hostPort.find(']');
+    if (closeBracket == std::string::npos) {
+      return false;
+    }
+    host = hostPort.substr(0, closeBracket + 1);
+    if (closeBracket + 1 < hostPort.size()) {
+      if (hostPort[closeBracket + 1] != ':') {
+        return false;
+      }
+      portStr = hostPort.substr(closeBracket + 2);
+      hasPort = true;
+    }
+  } else {
+    const size_t colon = hostPort.find(':');
+    if (colon != std::string::npos) {
+      host = hostPort.substr(0, colon);
+      portStr = hostPort.substr(colon + 1);
+      hasPort = true;
+    } else {
+      host = hostPort;
+    }
+  }
+
+  if (host.empty() || host.find(' ') != std::string::npos) {
+    return false;
+  }
+
+  for (char& c : host) {
+    c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+  }
+
+  int port = defaultPort;
+  if (hasPort) {
+    if (portStr.empty()) {
+      return false;
+    }
+    unsigned long parsedPort = 0;
+    for (char c : portStr) {
+      if (c < '0' || c > '9') {
+        return false;
+      }
+      parsedPort = parsedPort * 10 + (c - '0');
+      if (parsedPort > 65535) {
+        return false;
+      }
+    }
+    if (parsedPort == 0) {
+      return false;
+    }
+    port = static_cast<int>(parsedPort);
+  }
+
+  out.scheme = std::move(scheme);
+  out.host = std::move(host);
+  out.port = port;
+  return true;
+}
 
 bool shouldEncode(const unsigned char c) {
   if (c <= 0x20 || c >= 0x7f) return true;
@@ -116,6 +227,23 @@ std::string buildUrl(const std::string& serverUrl, const std::string& path) {
     return encodeUnsafeUrlChars(base + path);
   }
   return encodeUnsafeUrlChars(base + "/" + path);
+}
+
+bool sameOrigin(const std::string& a, const std::string& b) {
+  if (a.empty() && b.empty()) {
+    return true;
+  }
+  if (a.empty() || b.empty()) {
+    return false;
+  }
+
+  Origin originA;
+  Origin originB;
+  if (!parseOrigin(a, originA) || !parseOrigin(b, originB)) {
+    return false;
+  }
+
+  return originA.scheme == originB.scheme && originA.host == originB.host && originA.port == originB.port;
 }
 
 }  // namespace UrlUtils

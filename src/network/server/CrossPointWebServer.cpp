@@ -65,6 +65,7 @@
 #include "util/WifiCredentialStore.h"
 #if ENABLE_WIFI_CLOCK
 #include "util/TimeSync.h"
+#include "util/UrlUtils.h"
 #endif
 
 namespace {
@@ -932,6 +933,36 @@ void CrossPointWebServer::handlePostOpdsServer() {
     }
     const auto* existing = OPDS_STORE.getServer(static_cast<size_t>(idx));
     if (existing) {
+      if (!UrlUtils::sameOrigin(existing->url, opdsServer.url)) {
+        if (!existing->password.empty() && !hasPasswordField) {
+          LOG_WRN("WEB", "OPDS update rejected: origin changed without password");
+          server->send(400, "text/plain", "Password required when the server address changes");
+          return;
+        }
+        bool inheritsSecretHeader = false;
+        if (!hasHeaders) {
+          for (size_t slot = 0; slot < OpdsServer::MAX_CUSTOM_HEADERS; ++slot) {
+            if (!existing->customHeaders[slot].value.empty()) {
+              inheritsSecretHeader = true;
+              break;
+            }
+          }
+        } else {
+          for (size_t slot = 0; slot < OpdsServer::MAX_CUSTOM_HEADERS; ++slot) {
+            if (!opdsServer.customHeaders[slot].name.empty() && doc["headers"][slot]["value"].isNull()) {
+              if (!existing->customHeaders[slot].value.empty()) {
+                inheritsSecretHeader = true;
+                break;
+              }
+            }
+          }
+        }
+        if (inheritsSecretHeader) {
+          LOG_WRN("WEB", "OPDS update rejected: origin changed without custom header values");
+          server->send(400, "text/plain", "Header values required when the server address changes");
+          return;
+        }
+      }
       if (!hasPasswordField) {
         password = existing->password;
       }

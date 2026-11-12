@@ -6,8 +6,16 @@
 #include <string>
 
 #include "CrossPointSettings.h"
+#include "util/UrlUtils.h"
 
 namespace network {
+namespace {
+bool g_rejectedCredentialRedirect = false;
+}
+
+bool wasCredentialRedirectRejected() { return g_rejectedCredentialRedirect; }
+
+void resetCredentialRedirectRejected() { g_rejectedCredentialRedirect = false; }
 
 void applySettingFromDoc(const SettingInfo& s, JsonDocument& doc, SettingsApplyTally& tally) {
   if (!s.key || !doc[s.key].is<JsonVariant>()) {
@@ -52,6 +60,21 @@ void applySettingFromDoc(const SettingInfo& s, JsonDocument& doc, SettingsApplyT
     }
     case SettingType::STRING: {
       const std::string val = doc[s.key].as<std::string>();
+      if (s.key != nullptr && std::strcmp(s.key, "koServerUrl") == 0) {
+        std::string currentValue;
+        if (s.stringGetter) {
+          currentValue = s.stringGetter();
+        } else if (s.stringMaxLen > 0) {
+          const char* ptr = reinterpret_cast<const char*>(&SETTINGS) + s.stringOffset;
+          currentValue = ptr ? ptr : "";
+        }
+        const bool hasPassword = doc["koPassword"].is<const char*>() || doc["koPassword"].is<std::string>();
+        if (!currentValue.empty() && !UrlUtils::sameOrigin(currentValue, val) && !hasPassword) {
+          tally.rejectedCredentialRedirect = true;
+          g_rejectedCredentialRedirect = true;
+          return;
+        }
+      }
       if (s.stringSetter) {
         s.stringSetter(val);
       } else if (s.stringMaxLen > 0) {
