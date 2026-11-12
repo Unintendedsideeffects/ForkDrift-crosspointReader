@@ -682,7 +682,12 @@
 
       if (!response.ok) {
         const text = await response.text();
-        throw new Error(text || 'Save failed');
+        let errMsg = text;
+        try {
+          const json = JSON.parse(text);
+          if (json && json.error) errMsg = json.error;
+        } catch (_) {}
+        throw new Error(errMsg || 'Save failed');
       }
 
       // Update original values to new values

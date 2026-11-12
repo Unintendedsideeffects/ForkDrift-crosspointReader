@@ -31,6 +31,13 @@ std::string extractHost(const std::string& url);
 std::string encodeUnsafeUrlChars(const std::string& url);
 
 /**
+ * True when both URLs have the same scheme, host and effective port. Host
+ * comparison ignores case; a missing port means 80 for http and 443 for https.
+ * Two empty strings are the same origin; an unparseable URL matches nothing.
+ */
+bool sameOrigin(const std::string& a, const std::string& b);
+
+/**
  * Build full URL from server URL and path.
  * If path starts with /, it's an absolute path from the host root.
  * Otherwise, it's relative to the server URL.

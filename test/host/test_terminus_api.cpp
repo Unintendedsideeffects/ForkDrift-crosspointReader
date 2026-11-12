@@ -96,8 +96,14 @@ TEST_CASE("Terminus manifest rejects malformed or unsafe server data") {
 }
 
 TEST_CASE("Terminus save keeps the stored API key when the client omits it") {
-  CHECK(terminus_api::resolveSaveApiKey("new-key", "old-key") == "new-key");
-  CHECK(terminus_api::resolveSaveApiKey("", "old-key") == "old-key");
-  CHECK(terminus_api::resolveSaveApiKey(nullptr, "old-key") == "old-key");
-  CHECK(terminus_api::resolveSaveApiKey("", "").empty());
+  CHECK(terminus_api::resolveSaveApiKey("new-key", "old-key", "https://trmnl.com", "https://trmnl.com") == "new-key");
+  CHECK(terminus_api::resolveSaveApiKey("", "old-key", "https://trmnl.com", "https://trmnl.com") == "old-key");
+  CHECK(terminus_api::resolveSaveApiKey(nullptr, "old-key", "https://trmnl.com", "https://trmnl.com") == "old-key");
+  CHECK(terminus_api::resolveSaveApiKey("", "", "https://trmnl.com", "https://trmnl.com").empty());
+
+  CHECK(terminus_api::resolveSaveApiKey("", "stored-key", "https://trmnl.com", "https://trmnl.com") == "stored-key");
+  CHECK(terminus_api::resolveSaveApiKey("", "stored-key", "https://trmnl.com", "https://other.com").empty());
+  CHECK(terminus_api::resolveSaveApiKey("", "stored-key", "", "https://other.com") == "stored-key");
+  CHECK(terminus_api::resolveSaveApiKey("posted-key", "stored-key", "https://trmnl.com", "https://other.com") ==
+        "posted-key");
 }

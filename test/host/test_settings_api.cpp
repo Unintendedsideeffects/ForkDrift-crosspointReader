@@ -153,3 +153,50 @@ TEST_CASE("applySettingsToList: applies several settings in one document") {
   CHECK(SETTINGS.statusBarBattery == 1);
   CHECK(SETTINGS.extraParagraphSpacing == 6);
 }
+
+TEST_CASE("applySettingsToList: koServerUrl requires koPassword when changing origin") {
+  std::string storedUrl = "https://koreader.example/sync";
+  std::string storedPassword = "saved-password";
+  std::vector<SettingInfo> settings = {
+      SettingInfo::DynamicString(
+          StrId::STR_NONE_OPT, [&] { return storedUrl; }, [&](const std::string& v) { storedUrl = v; }, "koServerUrl",
+          StrId::STR_KOREADER_SYNC),
+      SettingInfo::DynamicString(
+          StrId::STR_NONE_OPT, [&] { return storedPassword; }, [&](const std::string& v) { storedPassword = v; },
+          "koPassword", StrId::STR_KOREADER_SYNC),
+  };
+
+  SUBCASE("URL change to another host without koPassword -> not applied, flag set") {
+    JsonDocument doc = parse(R"({"koServerUrl":"https://other.example/sync"})");
+    const SettingsApplyTally tally = applySettingsToList(doc, settings);
+    CHECK(tally.appliedCount == 0);
+    CHECK(tally.rejectedCredentialRedirect == true);
+    CHECK(storedUrl == "https://koreader.example/sync");
+  }
+
+  SUBCASE("with koPassword in the same document -> applied, flag clear") {
+    JsonDocument doc = parse(R"({"koServerUrl":"https://other.example/sync","koPassword":"new-password"})");
+    const SettingsApplyTally tally = applySettingsToList(doc, settings);
+    CHECK(tally.appliedCount == 2);
+    CHECK(tally.rejectedCredentialRedirect == false);
+    CHECK(storedUrl == "https://other.example/sync");
+    CHECK(storedPassword == "new-password");
+  }
+
+  SUBCASE("path-only change on the same host -> applied, flag clear") {
+    JsonDocument doc = parse(R"({"koServerUrl":"https://koreader.example/other-path"})");
+    const SettingsApplyTally tally = applySettingsToList(doc, settings);
+    CHECK(tally.appliedCount == 1);
+    CHECK(tally.rejectedCredentialRedirect == false);
+    CHECK(storedUrl == "https://koreader.example/other-path");
+  }
+
+  SUBCASE("first time set (current value empty) -> applied") {
+    storedUrl = "";
+    JsonDocument doc = parse(R"({"koServerUrl":"https://new.example/sync"})");
+    const SettingsApplyTally tally = applySettingsToList(doc, settings);
+    CHECK(tally.appliedCount == 1);
+    CHECK(tally.rejectedCredentialRedirect == false);
+    CHECK(storedUrl == "https://new.example/sync");
+  }
+}

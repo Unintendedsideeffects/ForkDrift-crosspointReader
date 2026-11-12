@@ -424,6 +424,11 @@ paths:
       tags: [settings]
       operationId: updateSettings
       summary: Apply one or more settings mutations
+      description: >
+        Apply one or more settings mutations. When updating `koServerUrl` to a
+        different origin (scheme, host, or effective port) without including `koPassword`
+        in the same request, the change is rejected with HTTP 400 (`{"error":"koPassword required when koServerUrl changes host"}`).
+        Settings applied earlier in the same request stay applied.
       requestBody:
         required: true
         content:
@@ -445,7 +450,19 @@ paths:
                 type: string
               example: Applied 3 setting(s)
         '400':
-          $ref: '#/components/responses/BadRequestText'
+          description: >
+            Invalid request or origin changed without required password (`{"error":"koPassword required when koServerUrl changes host"}`).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: koPassword required when koServerUrl changes host
+            text/plain:
+              schema:
+                type: string
   /api/settings/raw:
     get:
       tags: [settings]
@@ -1149,7 +1166,8 @@ paths:
                   type: string
                   description: >-
                     Omit or send empty to keep the stored key (status only reports
-                    has_api_key). Required when no key is stored yet.
+                    has_api_key) when base_url origin is unchanged. Required when
+                    no key is stored yet or when base_url origin changes.
                 device_id:
                   type: string
                 device_model:
@@ -1172,7 +1190,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/OkStatusResponse'
         '400':
-          $ref: '#/components/responses/BadRequestText'
+          description: >
+            Validation failed or missing credentials (`{"error":"api_key required (also when base_url changes) and device_id required"}`).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: api_key required (also when base_url changes) and device_id required
+            text/plain:
+              schema:
+                type: string
         '500':
           $ref: '#/components/responses/InternalServerErrorText'
   /api/terminus/test:
@@ -2056,7 +2086,11 @@ paths:
       description: >
         When `index` is present in the body, updates the server at that position.
         When absent, appends a new entry. The `password` field is optional on
-        update — omit it to preserve the existing password.
+        update — omit it to preserve the existing password, provided the server origin
+        (scheme, host, and port) does not change. If the origin changes without re-entering
+        the password, the request is rejected with `Password required when the server address changes`.
+        Similarly, if custom header values would be inherited across an origin change,
+        the request is rejected with `Header values required when the server address changes`.
       x-crosspoint-feature-gates: [opds]
       requestBody:
         required: true
@@ -2073,7 +2107,12 @@ paths:
                 type: string
                 enum: [OK]
         '400':
-          $ref: '#/components/responses/BadRequestText'
+          description: >
+            Validation failed, or origin changed without re-supplying secrets (`Password required when the server address changes` or `Header values required when the server address changes`).
+          content:
+            text/plain:
+              schema:
+                type: string
         '404':
           $ref: '#/components/responses/NotFoundText'
   /api/opds/delete:
