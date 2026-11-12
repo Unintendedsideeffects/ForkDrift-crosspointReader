@@ -71,6 +71,21 @@ struct ReconcileDecision {
 
 ReconcileDecision evaluateReconcile(const ReconcileInput& input);
 
+// What a failed AttemptAutoConnect means for the session that asked for it.
+enum class FailedStartOutcome {
+  EndSession,  // nothing to connect to: ending avoids retrying every tick
+  AwaitRetry,  // the service deferred the start and armed its own back-off
+};
+
+// `startRetryArmed` is BG_WIFI.isPendingOrRunning() sampled right after the
+// failed start: true only when the service deferred (low or fragmented heap,
+// task create failure) rather than refused.
+FailedStartOutcome classifyFailedStart(bool startRetryArmed);
+
+// A session counts as started only once the task exists. A pending retry is
+// not a start: treating it as one ends the session when the back-off expires.
+bool sessionHasStarted(bool sessionRequested, bool bgWifiRunning);
+
 // Occupancy diet 2026-08-29: one RequestHandler + flash table. Budget is the
 // 2026-07-30 remainder after dropping the 11,832-byte route line (WebServer 304
 // + deferred WS/UDP 4,200). Always starts from measured Home idle (~37 KB).

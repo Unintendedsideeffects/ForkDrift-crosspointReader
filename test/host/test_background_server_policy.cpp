@@ -177,6 +177,30 @@ TEST_CASE("Smart reconcile never connects without a requested session") {
   CHECK(deferred.action == background_server::ReconcileAction::None);
 }
 
+TEST_CASE("a deferred start keeps the session waiting for the retry") {
+  CHECK(background_server::classifyFailedStart(true) == background_server::FailedStartOutcome::AwaitRetry);
+}
+
+TEST_CASE("a start with nothing to connect to ends the session") {
+  CHECK(background_server::classifyFailedStart(false) == background_server::FailedStartOutcome::EndSession);
+}
+
+TEST_CASE("a pending retry does not count as a started session") {
+  CHECK_FALSE(background_server::sessionHasStarted(true, false));
+  CHECK(background_server::sessionHasStarted(true, true));
+  CHECK_FALSE(background_server::sessionHasStarted(false, true));
+}
+
+TEST_CASE("reconcile waits out a start back-off, then attempts again") {
+  const auto waiting =
+      background_server::evaluateReconcile(makeReconcileInput(true, false, false, false, false, true, false));
+  CHECK(waiting.action == background_server::ReconcileAction::None);
+
+  const auto retry =
+      background_server::evaluateReconcile(makeReconcileInput(true, false, false, false, false, false, false));
+  CHECK(retry.action == background_server::ReconcileAction::AttemptAutoConnect);
+}
+
 TEST_CASE("a session lingers two idle minutes, then powers the radio down") {
   using background_server::LingerAction;
   using background_server::SESSION_LINGER_IDLE_MS;

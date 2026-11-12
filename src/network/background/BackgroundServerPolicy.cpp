@@ -107,6 +107,14 @@ ReconcileDecision evaluateReconcile(const ReconcileInput& input) {
   return decision;
 }
 
+FailedStartOutcome classifyFailedStart(const bool startRetryArmed) {
+  return startRetryArmed ? FailedStartOutcome::AwaitRetry : FailedStartOutcome::EndSession;
+}
+
+bool sessionHasStarted(const bool sessionRequested, const bool bgWifiRunning) {
+  return sessionRequested && bgWifiRunning;
+}
+
 bool shouldRunOnChargeBackgroundServer(const OnChargeServerInput& input) {
   return input.hasBackgroundServerCapability && input.smartEnabled && input.usbConnected && !input.blockedByActivity &&
          !input.bgWifiRunning;

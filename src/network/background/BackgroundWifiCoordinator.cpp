@@ -106,10 +106,19 @@ void BackgroundWifiCoordinator::applyReconcileDecision(const background_server::
     case background_server::ReconcileAction::AttemptAutoConnect:
       if (attemptAutoConnect("BGCOORD")) {
         wifiAutoConnectAttempted_ = true;
-      } else {
-        // No credential / blocked latch: a session that cannot connect ends here
-        // instead of retrying every tick.
-        endSession("could not start a connection");
+        return;
+      }
+      switch (background_server::classifyFailedStart(BG_WIFI.isPendingOrRunning())) {
+        case background_server::FailedStartOutcome::AwaitRetry:
+          // The service deferred (heap) and armed its back-off. Reconcile asks
+          // again once isPendingOrRunning() clears; the session stays wanted.
+          LOG_INF("BGCOORD", "Network session waiting for a deferred Wi-Fi start");
+          return;
+        case background_server::FailedStartOutcome::EndSession:
+          // No credential / blocked latch: a session that cannot connect ends
+          // here instead of retrying every tick.
+          endSession("could not start a connection");
+          return;
       }
       return;
   }
@@ -157,7 +166,7 @@ void BackgroundWifiCoordinator::reconcile(const BackgroundWifiReconcileContext& 
       });
 
   applyReconcileDecision(decision);
-  if (sessionRequested_ && BG_WIFI.isPendingOrRunning()) {
+  if (background_server::sessionHasStarted(sessionRequested_, BG_WIFI.isRunning())) {
     sessionStarted_ = true;
   }
 }
