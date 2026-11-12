@@ -271,9 +271,17 @@ void CrossPointWebServer::begin(const ServerRole role) {
     return;
   }
 
+  // NOTE: WebServer::collectHeaders replaces the entire header list on each call.
+  // Never add a second call elsewhere: Origin and Host must be collected here in
+  // all build configurations so the cross-site / rebinding gate can inspect them.
 #if CROSSPOINT_HAS_NETWORKUDP
-  const char* davHeaders[] = {"Depth", "Destination", "Overwrite", "If", "Lock-Token", "Timeout"};
-  server->collectHeaders(davHeaders, 6);
+  const char* collected[] = {"Origin", "Host", "Depth", "Destination", "Overwrite", "If", "Lock-Token", "Timeout"};
+#else
+  const char* collected[] = {"Origin", "Host"};
+#endif
+  server->collectHeaders(collected, sizeof(collected) / sizeof(collected[0]));
+
+#if CROSSPOINT_HAS_NETWORKUDP
   auto* davHandler = new (std::nothrow) WebDAVHandler();
   if (davHandler) {
     server->addHandler(davHandler);

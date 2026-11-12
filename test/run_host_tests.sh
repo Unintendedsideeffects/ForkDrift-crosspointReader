@@ -137,6 +137,7 @@ g++ -std=c++20 -O0 -g -Wno-narrowing \
   "$ROOT_DIR/src/network/server/FileReadApi.cpp" \
   "$ROOT_DIR/src/network/server/DirScan.cpp" \
   "$ROOT_DIR/src/network/server/WebJsonUtils.cpp" \
+  "$ROOT_DIR/src/network/server/RequestOriginPolicy.cpp" \
   "$ROOT_DIR/lib/FsHelpers/FsHelpers.cpp" \
   "$ROOT_DIR/lib/I18n/I18n.cpp" \
   "$ROOT_DIR/lib/I18n/I18nStrings.cpp" \

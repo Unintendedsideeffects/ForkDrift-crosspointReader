@@ -172,6 +172,16 @@ For power users, you can manage files directly from your terminal using `curl` w
 - The server stops when you exit File Transfer or Calibre Wireless mode.
 - Hotspot mode creates an open network for connectivity fallback; disconnect when done.
 
+### Cross-site protection
+
+To prevent malicious web pages on the same LAN from making cross-site requests or performing DNS-rebinding attacks against the device API, incoming requests are gated by `RequestOriginPolicy`:
+
+- **Refusal (HTTP 403):** Requests with foreign hostnames or mismatched origins receive HTTP `403 Forbidden` ("Cross-site request refused").
+- **Allowed Host forms:** The request `Host` header must be an IPv4 literal (e.g. `192.168.1.50`), `localhost`, or end in `.local` (e.g. `crosspoint.local`). Any foreign domain name is rejected.
+- **Origin matching:** When an `Origin` header is attached by a browser, its target host and port must match the request's `Host` header (with implicit port 80). Cross-origin requests and `Origin: null` are rejected.
+- **Native clients unaffected:** Clients that send no `Origin` header (such as the Android app, `curl`, and local scripts) are unaffected as long as they target an allowed host.
+- **No CORS preflight response:** The device does not answer CORS preflights (`OPTIONS`); this silence ensures browsers will not dispatch non-simple cross-origin requests.
+
 ## Tips
 
 1. Use **Create Hotspot** when no trusted network is available.

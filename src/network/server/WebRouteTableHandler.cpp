@@ -3,9 +3,30 @@
 #include <FeatureFlags.h>
 
 #include <cstring>
+#include <string>
 
+#include "Logging.h"
 #include "core/registries/WebRouteRegistry.h"
 #include "network/server/CrossPointWebServer.h"
+#include "network/server/RequestOriginPolicy.h"
+
+namespace {
+
+// Returns true when the request may proceed. Otherwise a 403 has been sent.
+bool admitRequest(WebServer& server) {
+  const std::string host = server.hostHeader().c_str();
+  const std::string origin = server.header("Origin").c_str();
+  const network::OriginVerdict verdict = network::evaluateRequestOrigin(host, origin);
+  if (verdict == network::OriginVerdict::Allow) {
+    return true;
+  }
+  LOG_WRN("WEB", "Refused %s request (host=%s origin=%s)",
+          verdict == network::OriginVerdict::CrossSite ? "cross-site" : "foreign-host", host.c_str(), origin.c_str());
+  server.send(403, "text/plain", "Cross-site request refused");
+  return false;
+}
+
+}  // namespace
 
 WebRouteTableHandler::WebRouteTableHandler(CrossPointWebServer* owner) : owner(owner) {}
 
@@ -47,8 +68,11 @@ bool WebRouteTableHandler::canUpload(String uri) {
 
 bool WebRouteTableHandler::handle(WebServer& server, const HTTPMethod requestMethod, String requestUri) {
   (void)server;
-  if (owner == nullptr) {
+  if (owner == nullptr || owner->server == nullptr) {
     return false;
+  }
+  if (!admitRequest(*owner->server)) {
+    return true;
   }
   const char* uri = requestUri.c_str();
   if (const CoreRoute* core = matchCore(requestMethod, uri)) {
@@ -56,7 +80,7 @@ bool WebRouteTableHandler::handle(WebServer& server, const HTTPMethod requestMet
     return true;
   }
   const core::WebRouteSpec* plugin = core::WebRouteRegistry::match(requestMethod, uri);
-  if (plugin == nullptr || plugin->fn == nullptr || owner->server == nullptr) {
+  if (plugin == nullptr || plugin->fn == nullptr) {
     return false;
   }
   plugin->fn(owner->server.get());
@@ -66,7 +90,12 @@ bool WebRouteTableHandler::handle(WebServer& server, const HTTPMethod requestMet
 void WebRouteTableHandler::upload(WebServer& server, String requestUri, HTTPUpload& upload) {
   (void)server;
   (void)upload;
-  if (owner == nullptr) {
+  if (owner == nullptr || owner->server == nullptr) {
+    return;
+  }
+  const std::string host = owner->server->hostHeader().c_str();
+  const std::string origin = owner->server->header("Origin").c_str();
+  if (network::evaluateRequestOrigin(host, origin) != network::OriginVerdict::Allow) {
     return;
   }
   const char* uri = requestUri.c_str();
@@ -77,7 +106,7 @@ void WebRouteTableHandler::upload(WebServer& server, String requestUri, HTTPUplo
     return;
   }
   const core::WebRouteSpec* plugin = core::WebRouteRegistry::match(HTTP_POST, uri);
-  if (plugin != nullptr && plugin->ufn != nullptr && owner->server != nullptr) {
+  if (plugin != nullptr && plugin->ufn != nullptr) {
     plugin->ufn(owner->server.get());
   }
 }
