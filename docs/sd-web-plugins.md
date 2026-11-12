@@ -82,6 +82,10 @@ Paths given to `fetchToSd` and `writeFile` are relative to your plugin folder an
 are checked before use — absolute paths and `..` segments are refused, so a
 plugin cannot reach another plugin's files, the user's books, or firmware state.
 
+These calls cannot create or replace `manifest.json` or any `.js`, `.mjs`, `.svg`,
+`.html`, `.htm`, or `.xhtml` file; attempts to write to these targets return HTTP 403.
+A plugin's code and manifest are installed by copying them directly to the SD card.
+
 ## Why go through the device at all
 
 Two reasons, and they are the same two reasons the allowlist exists:

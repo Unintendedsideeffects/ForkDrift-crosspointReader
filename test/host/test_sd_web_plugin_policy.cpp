@@ -153,3 +153,43 @@ TEST_CASE("SdWebPluginPolicy: contentTypeForPath maps plugin assets and refuses 
   CHECK(std::strcmp(contentTypeForPath("evil.html"), "application/octet-stream") == 0);
   CHECK(std::strcmp(contentTypeForPath("payload.bin"), "application/octet-stream") == 0);
 }
+
+TEST_CASE("SdWebPluginPolicy: isWritablePluginPath accepts data files") {
+  CHECK(isWritablePluginPath("cache.bin"));
+  CHECK(isWritablePluginPath("data/sprites.bin"));
+  CHECK(isWritablePluginPath("notes.txt"));
+  CHECK(isWritablePluginPath("img/cover.png"));
+  CHECK(isWritablePluginPath("state.json"));
+  CHECK(isWritablePluginPath("data/manifest.json.bak"));
+}
+
+TEST_CASE("SdWebPluginPolicy: isWritablePluginPath refuses code and the manifest") {
+  // JavaScript and module files
+  CHECK_FALSE(isWritablePluginPath("plugin.js"));
+  CHECK_FALSE(isWritablePluginPath("PLUGIN.JS"));
+  CHECK_FALSE(isWritablePluginPath("Plugin.Js"));
+  CHECK_FALSE(isWritablePluginPath("lib/helper.js"));
+  CHECK_FALSE(isWritablePluginPath("a.mjs"));
+
+  // Manifest files (root or nested)
+  CHECK_FALSE(isWritablePluginPath("manifest.json"));
+  CHECK_FALSE(isWritablePluginPath("MANIFEST.JSON"));
+  CHECK_FALSE(isWritablePluginPath("sub/manifest.json"));
+
+  // Markup and vector graphics that run script
+  CHECK_FALSE(isWritablePluginPath("icon.svg"));
+  CHECK_FALSE(isWritablePluginPath("page.html"));
+  CHECK_FALSE(isWritablePluginPath("page.htm"));
+  CHECK_FALSE(isWritablePluginPath("x.xhtml"));
+
+  // Dot-terminated segments (FAT strips trailing dots)
+  CHECK_FALSE(isWritablePluginPath("plugin.js."));
+  CHECK_FALSE(isWritablePluginPath("plugin.js.."));
+  CHECK_FALSE(isWritablePluginPath("data./x.bin"));
+
+  // Everything isSafeRelativePath already refuses
+  CHECK_FALSE(isWritablePluginPath(""));
+  CHECK_FALSE(isWritablePluginPath("../x.bin"));
+  CHECK_FALSE(isWritablePluginPath("/x.bin"));
+  CHECK_FALSE(isWritablePluginPath("a//b.bin"));
+}

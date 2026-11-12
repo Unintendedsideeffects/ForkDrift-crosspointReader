@@ -28,6 +28,10 @@ bool endsWith(const std::string& value, const char* suffix) {
   return value.size() >= s.size() && value.compare(value.size() - s.size(), s.size(), s) == 0;
 }
 
+constexpr const char* kRefusedWriteExtensions[] = {
+    ".js", ".mjs", ".svg", ".html", ".htm", ".xhtml",
+};
+
 // Splits "host:port" into its parts. Returns false when the port is present but
 // not a plain number, so a manifest entry can never match by accident.
 bool splitHostPort(const std::string& hostPort, std::string& host, std::string& port) {
@@ -81,6 +85,42 @@ bool isSafeRelativePath(const std::string& path) {
       break;
     }
     start = slash + 1;
+  }
+
+  return true;
+}
+
+bool isWritablePluginPath(const std::string& relativePath) {
+  if (!isSafeRelativePath(relativePath)) {
+    return false;
+  }
+
+  const std::string lower = toLower(relativePath);
+
+  size_t start = 0;
+  std::string lastSegment;
+  while (start <= lower.size()) {
+    const size_t slash = lower.find('/', start);
+    const size_t end = slash == std::string::npos ? lower.size() : slash;
+    const std::string segment = lower.substr(start, end - start);
+    if (segment.empty() || segment.back() == '.') {
+      return false;
+    }
+    lastSegment = segment;
+    if (slash == std::string::npos) {
+      break;
+    }
+    start = slash + 1;
+  }
+
+  if (lastSegment == "manifest.json") {
+    return false;
+  }
+
+  for (const char* ext : kRefusedWriteExtensions) {
+    if (endsWith(lower, ext)) {
+      return false;
+    }
   }
 
   return true;
