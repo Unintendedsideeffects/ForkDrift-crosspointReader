@@ -82,6 +82,33 @@ bool containsIgnoreCase(const char* haystack, const char* needle) {
 constexpr const char* kHiddenWebItems[] = {"System Volume Information", "XTCache"};
 constexpr size_t kHiddenWebItemsCount = sizeof(kHiddenWebItems) / sizeof(kHiddenWebItems[0]);
 
+// SdFat skips leading spaces and drops trailing dots and spaces when it opens a
+// name, so "/ .crosspoint" and "/.crosspoint./" reach the same directory. Narrow
+// [*first, *first + *len) to the name SdFat would actually open.
+void sdOpenedName(const char** first, size_t* len) {
+  while (*len > 0 && (*first)[0] == ' ') {
+    (*first)++;
+    (*len)--;
+  }
+  while (*len > 0 && ((*first)[*len - 1] == '.' || (*first)[*len - 1] == ' ')) {
+    (*len)--;
+  }
+}
+
+// SdFat also opens a name by its generated 8.3 alias (".crosspoint" is CROSSP~1),
+// which no spelling check maps back to the long name: BASE~N[.EXT].
+bool isShortAlias(const char* name, const size_t len) {
+  const char* end = name + len;
+  const char* tilde = static_cast<const char*>(std::memchr(name, '~', len));
+  if (tilde == nullptr || tilde + 1 >= end || tilde[1] < '0' || tilde[1] > '9') {
+    return false;
+  }
+  const char* dot = static_cast<const char*>(std::memchr(name, '.', len));
+  const size_t base = static_cast<size_t>((dot ? dot : end) - name);
+  const size_t ext = dot ? static_cast<size_t>(end - dot - 1) : 0;
+  return base <= 8 && ext <= 3;
+}
+
 }  // namespace
 
 bool containsTraversal(const String& path) { return containsTraversal(path.c_str()); }
@@ -332,11 +359,17 @@ bool isProtectedWebComponent(const char* component) {
   if (component == nullptr || component[0] == '\0') {
     return false;
   }
-  if (component[0] == '.') {
+  const char* name = component;
+  size_t len = std::strlen(component);
+  sdOpenedName(&name, &len);
+  if (len == 0) {
+    return false;
+  }
+  if (name[0] == '.' || equalsIgnoreCaseN(name, len, "CROSSP~1")) {
     return true;
   }
   for (size_t i = 0; i < kHiddenWebItemsCount; i++) {
-    if (equalsIgnoreCase(component, kHiddenWebItems[i])) {
+    if (equalsIgnoreCaseN(name, len, kHiddenWebItems[i])) {
       return true;
     }
   }
@@ -350,6 +383,7 @@ bool pathContainsProtectedItem(const char* path) {
     return false;
   }
 
+  int depth = 0;
   const char* cursor = path;
   while (*cursor != '\0') {
     while (*cursor == '/') {
@@ -363,12 +397,18 @@ bool pathContainsProtectedItem(const char* path) {
     while (*cursor != '\0' && *cursor != '/') {
       cursor++;
     }
-    const size_t componentLen = static_cast<size_t>(cursor - component);
+    size_t componentLen = static_cast<size_t>(cursor - component);
+    sdOpenedName(&component, &componentLen);
     if (componentLen == 0) {
       continue;
     }
 
-    if (component[0] == '.') {
+    if (component[0] == '.' || equalsIgnoreCaseN(component, componentLen, "CROSSP~1")) {
+      return true;
+    }
+    // The credential stores sit in /.crosspoint (top two levels), so any alias
+    // there could be one of them (CROSSP~1/WIFI~1.JSO).
+    if (depth < 2 && isShortAlias(component, componentLen)) {
       return true;
     }
     for (size_t i = 0; i < kHiddenWebItemsCount; i++) {
@@ -376,6 +416,7 @@ bool pathContainsProtectedItem(const char* path) {
         return true;
       }
     }
+    depth++;
   }
 
   return false;
@@ -401,12 +442,14 @@ bool pathContainsUndeletableWebItem(const char* path) {
     while (*cursor != '\0' && *cursor != '/') {
       cursor++;
     }
-    const size_t componentLen = static_cast<size_t>(cursor - component);
+    size_t componentLen = static_cast<size_t>(cursor - component);
+    sdOpenedName(&component, &componentLen);
     if (componentLen == 0) {
       continue;
     }
 
-    if (equalsIgnoreCaseN(component, componentLen, ".crosspoint")) {
+    if (equalsIgnoreCaseN(component, componentLen, ".crosspoint") ||
+        equalsIgnoreCaseN(component, componentLen, "CROSSP~1")) {
       return true;
     }
     for (size_t i = 0; i < kHiddenWebItemsCount; i++) {

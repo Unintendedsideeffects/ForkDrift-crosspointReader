@@ -102,3 +102,28 @@ TEST_CASE("testPathUtilsSecurity") {
     CHECK(!PathUtils::isValidFilename(longName));
   }
 }
+
+TEST_CASE("testPathUtilsProtectedPathSdFatSpellings") {
+  // SdFat skips leading spaces and drops trailing dots/spaces, so these all open /.crosspoint.
+  CHECK(PathUtils::pathContainsProtectedItem("/.crosspoint/wifi.json"));
+  CHECK(PathUtils::pathContainsProtectedItem("/ .crosspoint/wifi.json"));
+  CHECK(PathUtils::pathContainsProtectedItem("/.crosspoint./wifi.json"));
+  CHECK(PathUtils::pathContainsProtectedItem("/.crosspoint ./wifi.json"));
+  CHECK(PathUtils::pathContainsProtectedItem("/XTCache. /x"));
+  // ...and so does its generated 8.3 alias; any alias in the top two levels may be a store.
+  CHECK(PathUtils::pathContainsProtectedItem("/CROSSP~1/wifi.json"));
+  CHECK(PathUtils::pathContainsProtectedItem("/crossp~1"));
+  CHECK(PathUtils::pathContainsProtectedItem("/books/WIFI~1.JSO"));
+  CHECK(PathUtils::isProtectedWebComponent(" .crosspoint"));
+  CHECK(PathUtils::isProtectedWebComponent(".crosspoint."));
+  CHECK(PathUtils::isProtectedWebComponent("CROSSP~1"));
+  CHECK(PathUtils::pathContainsUndeletableWebItem("/ .crosspoint./"));
+  CHECK(PathUtils::pathContainsUndeletableWebItem("/CROSSP~1"));
+
+  // Ordinary names, including ones with dots, spaces and a tilde, stay reachable.
+  CHECK(!PathUtils::pathContainsProtectedItem("/books/My Book.epub"));
+  CHECK(!PathUtils::pathContainsProtectedItem("/books/a~b/novel.epub"));
+  CHECK(!PathUtils::pathContainsProtectedItem("/books/series/BOOK~1.EPU"));  // deeper than two levels
+  CHECK(!PathUtils::pathContainsProtectedItem("/books/very long name~1.epub"));
+  CHECK(!PathUtils::isProtectedWebComponent("My Book.epub"));
+}

@@ -6,17 +6,31 @@
 #include <HalStorage.h>
 #include <HeapGuard.h>
 #include <Logging.h>
+#include <WiFi.h>
 #include <esp_task_wdt.h>
 
+#include <cstring>
 #include <memory>
 #include <new>
 
 #include "SpiBusMutex.h"
 #include "util/CoverArrivalQueue.h"
 #include "util/PathUtils.h"
+#include "util/UrlUtils.h"
 
 namespace {
 constexpr const char* HIDDEN_ITEMS[] = {"System Volume Information", "XTCache"};
+
+// SdFat also opens a name by its generated 8.3 alias (".crosspoint" is
+// CROSSP~1), which no spelling check can map back to the long name.
+bool isShortAlias(const char* first, const char* last) {
+  const char* tilde = static_cast<const char*>(memchr(first, '~', static_cast<size_t>(last - first)));
+  if (!tilde || tilde + 1 >= last || tilde[1] < '0' || tilde[1] > '9') return false;
+  const char* dot = static_cast<const char*>(memchr(first, '.', static_cast<size_t>(last - first)));
+  const size_t base = static_cast<size_t>((dot ? dot : last) - first);
+  const size_t ext = dot ? static_cast<size_t>(last - dot - 1) : 0;
+  return base <= 8 && ext <= 3;
+}
 
 // RFC 1123 date format helper: "Sun, 06 Nov 1994 08:49:37 GMT"
 // ESP32 doesn't have real-time clock set by default, so we use a fixed epoch date
@@ -133,6 +147,14 @@ void WebDAVHandler::raw(WebServer& server, const String& uri, HTTPRaw& raw) {
 
 bool WebDAVHandler::handle(WebServer& server, HTTPMethod method, const String& uri) {
   (void)uri;
+  if ((method == HTTP_GET || method == HTTP_HEAD) && (WiFi.getMode() & WIFI_MODE_AP)) {
+    const String host = server.hasHeader("Host") ? server.header("Host") : server.hostHeader();
+    if (UrlUtils::isForeignHost(host.c_str())) {
+      server.sendHeader("Location", "http://" + WiFi.softAPIP().toString() + "/", true);
+      server.send(302, "text/plain", "");
+      return true;
+    }
+  }
   switch (method) {
     case HTTP_OPTIONS:
       handleOptions(server);
@@ -920,6 +942,7 @@ bool WebDAVHandler::isProtectedPath(const String& path) const {
   // Check every segment of the path, not just the last one.
   // This prevents access to e.g. /.hidden/somefile or /System Volume Information/foo
   int start = 0;
+  int depth = 0;
   while (start < (int)path.length()) {
     if (path.charAt(start) == '/') {
       start++;
@@ -928,14 +951,27 @@ bool WebDAVHandler::isProtectedPath(const String& path) const {
     int end = path.indexOf('/', start);
     if (end == -1) end = path.length();
 
-    String segment = path.substring(start, end);
+    // SdFat skips leading spaces and drops trailing dots and spaces when it
+    // opens a name, so check the name it would actually open.
+    int first = start;
+    int last = end;
+    while (first < last && path.charAt(first) == ' ') first++;
+    if (first < last && path.charAt(first) == '.') return true;
+    while (last > first && (path.charAt(last - 1) == '.' || path.charAt(last - 1) == ' ')) last--;
+    String segment = path.substring(first, last);
 
-    if (segment.startsWith(".")) return true;
-
-    for (const auto* item : HIDDEN_ITEMS) {
-      if (segment.equals(item)) return true;
+    // The credential stores sit in /.crosspoint (top two levels); an 8.3 alias
+    // such as CROSSP~1 or WIFI~1.JSO at depth < 2 could reach them.
+    if (segment.equalsIgnoreCase("CROSSP~1") ||
+        (depth < 2 && isShortAlias(segment.c_str(), segment.c_str() + segment.length()))) {
+      return true;
     }
 
+    for (const auto* item : HIDDEN_ITEMS) {
+      if (segment.equalsIgnoreCase(item)) return true;
+    }
+
+    if (first < last) depth++;
     start = end + 1;
   }
 

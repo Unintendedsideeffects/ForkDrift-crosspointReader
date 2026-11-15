@@ -16,6 +16,9 @@
 #include <ESPmDNS.h>
 #endif
 #include <esp_task_wdt.h>
+#include <fcntl.h>
+#include <lwip/sockets.h>
+#include <unistd.h>
 
 #include <algorithm>
 #include <array>
@@ -99,6 +102,30 @@ size_t wsLastProgressSent = 0;
 String wsLastCompleteName;
 size_t wsLastCompleteSize = 0;
 unsigned long wsLastCompleteAt = 0;
+// millis() of each client's last event, 0 for a free slot.
+uint32_t wsLastActivity[WEBSOCKETS_SERVER_CLIENT_MAX] = {};
+
+// A client that vanishes mid-upload (phone asleep, Wi-Fi lost) would keep its
+// slot and the upload lock until TCP gives up. Clients send START right after
+// connecting and then data without pause, so close one that has sent nothing
+// for two minutes; a browser runs timers in a hidden tab only once a minute.
+// A ping heartbeat would not do: the Calibre plugin does not answer pings while
+// it uploads.
+constexpr uint32_t WS_IDLE_TIMEOUT_MS = 120000;
+
+void closeIdleWsClients(WebSocketsServer& ws) {
+  const uint32_t now = millis();
+  for (uint8_t i = 0; i < WEBSOCKETS_SERVER_CLIENT_MAX; i++) {
+    if (wsLastActivity[i] == 0) {
+      // Time a new client from its first sight, so one that never finishes the
+      // handshake (and so never raises an event) is closed too.
+      if (ws.clientIsConnected(i)) wsLastActivity[i] = now;
+    } else if (now - wsLastActivity[i] > WS_IDLE_TIMEOUT_MS && ws.clientIsConnected(i)) {
+      LOG_INF("WS", "Client %u sent nothing for %u s, closing it", i, (unsigned)(WS_IDLE_TIMEOUT_MS / 1000));
+      ws.disconnect(i);  // Its DISCONNECTED event frees the slot's time
+    }
+  }
+}
 
 // Helper function to clear epub cache after upload
 void clearEpubCacheIfNeeded(const String& filePath) {
@@ -272,8 +299,8 @@ void CrossPointWebServer::begin(const ServerRole role) {
   }
 
 #if CROSSPOINT_HAS_NETWORKUDP
-  const char* davHeaders[] = {"Depth", "Destination", "Overwrite", "If", "Lock-Token", "Timeout"};
-  server->collectHeaders(davHeaders, 6);
+  const char* davHeaders[] = {"Depth", "Destination", "Overwrite", "If", "Lock-Token", "Timeout", "Host"};
+  server->collectHeaders(davHeaders, 7);
   auto* davHandler = new (std::nothrow) WebDAVHandler();
   if (davHandler) {
     server->addHandler(davHandler);
@@ -295,8 +322,8 @@ void CrossPointWebServer::begin(const ServerRole role) {
     }
   }
 
-  udpActive = udp.begin(LOCAL_UDP_PORT);
-  LOG_DBG("WEB", "Discovery UDP %s on port %d", udpActive ? "enabled" : "failed", LOCAL_UDP_PORT);
+  openDiscoverySocket();
+  LOG_DBG("WEB", "Discovery UDP %s on port %d", discoverySocket >= 0 ? "enabled" : "failed", LOCAL_UDP_PORT);
   LOG_DBG("WEB", "[MEM] Free heap after UDP: %d bytes (largest=%d)", ESP.getFreeHeap(), ESP.getMaxAllocHeap());
 
   const uint32_t freeHeapAfterStartup = ESP.getFreeHeap();
@@ -307,10 +334,7 @@ void CrossPointWebServer::begin(const ServerRole role) {
       wsServer.reset();
       wsInstance = nullptr;
     }
-    if (udpActive) {
-      udp.stop();
-      udpActive = false;
-    }
+    closeDiscoverySocket();
     server->stop();
     server.reset();
     return;
@@ -343,6 +367,7 @@ bool CrossPointWebServer::ensureWs() {
     LOG_ERR("WEB", "Failed to create WebSocket server");
     return false;
   }
+  std::fill(std::begin(wsLastActivity), std::end(wsLastActivity), 0);
   wsInstance = this;
   wsServer->begin();
   wsServer->onEvent(wsEventCallback);
@@ -428,10 +453,7 @@ void CrossPointWebServer::stop() {
     LOG_DBG("WEB", "WebSocket server stopped");
   }
 
-  if (udpActive) {
-    udp.stop();
-    udpActive = false;
-  }
+  closeDiscoverySocket();
 
   // Brief delay to allow any in-flight handleClient() calls to complete
   delay(20);
@@ -473,37 +495,64 @@ void CrossPointWebServer::handleClient() {
   // Handle WebSocket events
   if (wsServer) {
     wsServer->loop();
+    closeIdleWsClients(*wsServer);
   }
 
-  // Respond to discovery broadcasts
-  if (udpActive) {
-    int packetSize = udp.parsePacket();
-    if (packetSize > 0) {
-      char buffer[32];
-      int len = udp.read(buffer, sizeof(buffer) - 1);
-      if (len > 0) {
-        buffer[len] = '\0';
-        if (strcmp(buffer, "hello") == 0) {
-          bool wsReady = true;
-          if (serverRole == ServerRole::Background) {
-            wsReady = ensureWs();
-            ensureMdns();
-          }
-          String hostname = WiFi.getHostname();
-          if (hostname.isEmpty()) {
-            hostname = "crosspoint";
-          }
-          String message = "crosspoint (on " + hostname + ")";
-          if (wsReady && wsServer) {
-            message += ";" + String(wsPort);
-          }
-          udp.beginPacket(udp.remoteIP(), udp.remotePort());
-          udp.write(reinterpret_cast<const uint8_t*>(message.c_str()), message.length());
-          udp.endPacket();
-        }
-      }
-    }
+  answerDiscovery();
+}
+
+// Discovery uses a plain socket: NetworkUDP keeps a 1,460-byte send buffer
+// while it is open, for a reply of a few dozen bytes.
+void CrossPointWebServer::openDiscoverySocket() {
+  if (discoverySocket >= 0) return;
+  const int fd = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+  if (fd < 0) return;
+  sockaddr_in addr = {};
+  addr.sin_family = AF_INET;
+  addr.sin_port = htons(LOCAL_UDP_PORT);
+  addr.sin_addr.s_addr = htonl(INADDR_ANY);
+  if (bind(fd, reinterpret_cast<sockaddr*>(&addr), sizeof(addr)) < 0 ||
+      fcntl(fd, F_SETFL, fcntl(fd, F_GETFL, 0) | O_NONBLOCK) < 0) {
+    close(fd);
+    return;
   }
+  discoverySocket = fd;
+}
+
+void CrossPointWebServer::closeDiscoverySocket() {
+  if (discoverySocket < 0) return;
+  close(discoverySocket);
+  discoverySocket = -1;
+}
+
+// Answers a "hello" broadcast with the device name and WebSocket port.
+void CrossPointWebServer::answerDiscovery() {
+  if (discoverySocket < 0) return;
+  char buffer[16];
+  sockaddr_in from = {};
+  socklen_t fromLen = sizeof(from);
+  const int len =
+      recvfrom(discoverySocket, buffer, sizeof(buffer) - 1, 0, reinterpret_cast<sockaddr*>(&from), &fromLen);
+  if (len <= 0) return;
+  buffer[len] = '\0';
+  if (strcmp(buffer, "hello") != 0) return;
+  bool wsReady = true;
+  if (serverRole == ServerRole::Background) {
+    wsReady = ensureWs();
+    ensureMdns();
+  }
+  const char* hostname = WiFi.getHostname();
+  const char* host = (hostname && hostname[0]) ? hostname : "crosspoint";
+  char message[96];
+  int messageLen = 0;
+  if (wsReady && wsServer) {
+    messageLen = snprintf(message, sizeof(message), "crosspoint (on %s);%u", host, static_cast<unsigned>(wsPort));
+  } else {
+    messageLen = snprintf(message, sizeof(message), "crosspoint (on %s)", host);
+  }
+  if (messageLen <= 0) return;
+  sendto(discoverySocket, message, std::min(static_cast<size_t>(messageLen), sizeof(message) - 1), 0,
+         reinterpret_cast<sockaddr*>(&from), fromLen);
 }
 
 CrossPointWebServer::WsUploadStatus CrossPointWebServer::getWsUploadStatus() const {
@@ -1340,6 +1389,9 @@ void CrossPointWebServer::handleMaintenanceClearCrashes() {
 
 // WebSocket callback trampoline
 void CrossPointWebServer::wsEventCallback(uint8_t num, WStype_t type, uint8_t* payload, size_t length) {
+  if (num < WEBSOCKETS_SERVER_CLIENT_MAX) {
+    wsLastActivity[num] = type == WStype_DISCONNECTED ? 0 : millis();
+  }
   if (wsInstance) {
     wsInstance->onWebSocketEvent(num, type, payload, length);
   }

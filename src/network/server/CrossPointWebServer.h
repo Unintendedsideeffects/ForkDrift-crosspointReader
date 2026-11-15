@@ -25,13 +25,9 @@ enum WStype_t : unsigned char {
 #endif
 
 #if __has_include(<NetworkUdp.h>)
-#include <NetworkUdp.h>
 #define CROSSPOINT_HAS_NETWORKUDP 1
-using CrossPointUdpType = NetworkUDP;
 #else
-#include <WiFiUdp.h>
 #define CROSSPOINT_HAS_NETWORKUDP 0
-using CrossPointUdpType = WiFiUDP;
 #endif
 
 #include <cstddef>
@@ -112,8 +108,10 @@ class CrossPointWebServer {
   uint16_t port = 80;
   uint16_t wsPort = 81;               // WebSocket port
   mutable uint32_t requestCount = 0;  // Incremented on status/upload/download
-  CrossPointUdpType udp;
-  bool udpActive = false;
+  int discoverySocket = -1;           // UDP discovery, -1 when closed
+  void openDiscoverySocket();
+  void closeDiscoverySocket();
+  void answerDiscovery();
 
   // Sentinel value meaning "no WebSocket client currently owns an upload slot".
   static constexpr uint8_t kNoUploadClient = 255;

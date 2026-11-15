@@ -1,11 +1,13 @@
 #include "network/server/WebRouteTableHandler.h"
 
 #include <FeatureFlags.h>
+#include <WiFi.h>
 
 #include <cstring>
 
 #include "core/registries/WebRouteRegistry.h"
 #include "network/server/CrossPointWebServer.h"
+#include "util/UrlUtils.h"
 
 WebRouteTableHandler::WebRouteTableHandler(CrossPointWebServer* owner) : owner(owner) {}
 
@@ -46,9 +48,17 @@ bool WebRouteTableHandler::canUpload(String uri) {
 }
 
 bool WebRouteTableHandler::handle(WebServer& server, const HTTPMethod requestMethod, String requestUri) {
-  (void)server;
   if (owner == nullptr) {
     return false;
+  }
+  if (owner->apMode && (requestMethod == HTTP_GET || requestMethod == HTTP_HEAD)) {
+    const String host = server.hasHeader("Host") ? server.header("Host") : server.hostHeader();
+    if (UrlUtils::isForeignHost(host.c_str())) {
+      const String redirectUrl = "http://" + WiFi.softAPIP().toString() + owner->apRedirectPath.c_str();
+      server.sendHeader("Location", redirectUrl, true);
+      server.send(302, "text/plain", "");
+      return true;
+    }
   }
   const char* uri = requestUri.c_str();
   if (const CoreRoute* core = matchCore(requestMethod, uri)) {

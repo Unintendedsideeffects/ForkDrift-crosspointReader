@@ -2358,3 +2358,21 @@ max single-fragment word length (unchanged: 200 bytes, both before and after).
   - `lib/hal/HalStorage.h:60` `initialized`: never referenced.
 - **Why not fixed here**: out of scope for a read-only sweep.
 - **Status**: open
+
+## 2026-11-15T11:40Z — WebDAV handler is compiled out of every device build
+- **Found by**: claude — upstream absorb 2026-11-15 (porting 9d76fc7b9)
+- **Where**: `src/network/server/CrossPointWebServer.cpp:301` (`#if CROSSPOINT_HAS_NETWORKUDP` around the WebDAVHandler registration), `src/network/server/CrossPointWebServer.h:27-31`
+- **What**: `CROSSPOINT_HAS_NETWORKUDP` is `__has_include(<NetworkUdp.h>)`. Our platform (espressif32 6.12.0 / Arduino 2.0.17) ships only `WiFiUdp.h`, so the macro is 0 and the WebDAV handler is never registered on device. The guard looks meant only for the UDP type alias (removed in the same absorb, which replaced NetworkUDP with a raw lwip socket). The WebDAV port of 9d76fc7b9 is therefore dead code on device; the file-manager API path protection (`PathUtils`) is the live one and got the same fix.
+- **Why not fixed here**: changes which servers the device exposes; owner decision (intended, or a merge loss?).
+- **Status**: open
+
+## 2026-11-15T11:40Z — Small leftovers seen by agy port lanes (absorb 2026-11-15)
+- **Found by**: agy (Gemini 4 Argon) port lanes, spot-checked by claude
+- **Where / What**:
+  - `lib/Epub/Epub/parsers/ChapterHtmlSlimParser.cpp` `startElement`: a second `if (strcmp(name, "hr") == 0)` block is unreachable (the first returns unconditionally).
+  - `src/features/sd_web_plugins/Registration.cpp:327`: `collectHeaders` with only `X-CrossPoint-Req` replaces the server's earlier header list (the captive-portal check falls back to `hostHeader()`, so it still works).
+  - `src/network/server/CrossPointWebServer.cpp:90-101`: unused file-local `wsUpload*` globals shadow `CrossPointWebServer` members of the same names.
+  - `src/components/themes/lyra/LyraTheme.cpp:571`, `flow/FlowTheme.cpp:83`: no-book text drawn at a fixed font without the fit/wrap BaseTheme now has (31e4bc57b).
+  - `src/activities/settings/ButtonRemapActivity.cpp:180-185`: "Already assigned" banner is never cleared.
+- **Why not fixed here**: out of scope for the absorb ports.
+- **Status**: open

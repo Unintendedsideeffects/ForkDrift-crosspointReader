@@ -5,6 +5,8 @@
 
 #include <algorithm>
 #include <cstring>
+#include <memory>
+#include <new>
 #include <string>
 #include <utility>
 
@@ -24,11 +26,13 @@ bool isPasswordField(const SettingInfo& s) {
   return s.key != nullptr && (strstr(s.key, "password") != nullptr || strstr(s.key, "Password") != nullptr);
 }
 
-// Serializes one setting as a JSON object into `output` (null-terminated).
-// Returns the number of bytes written (excluding the null), or 0 if the setting
-// produces no JSON (unhandled type) or does not fit (logged and dropped). The
-// caller frames the surrounding array and commas — see streamSettingsListJson.
-size_t serializeSettingJson(const SettingInfo& s, char* output, size_t outputSize) {
+// Serializes one setting as a JSON object into `output` (or a heap fallback in
+// `large` when the serialized entry exceeds `outputSize`, e.g. `fontFamily`
+// with many SD families). Returns the null-terminated buffer to send (starting
+// with any prefix written before `offset`), or nullptr if the setting produces
+// no JSON or an oversized allocation fails.
+const char* serializeSettingJson(const SettingInfo& s, char* output, size_t outputSize, size_t offset,
+                                 std::unique_ptr<char[]>& large) {
   JsonDocument doc;
 
   doc["key"] = s.key;
@@ -88,7 +92,7 @@ size_t serializeSettingJson(const SettingInfo& s, char* output, size_t outputSiz
       break;
     }
     default:
-      return 0;
+      return nullptr;
   }
 
   if (s.visibleWhen.key) {
@@ -106,17 +110,30 @@ size_t serializeSettingJson(const SettingInfo& s, char* output, size_t outputSiz
     }
   }
 
-  const size_t requiredSize = measureJson(doc);
-  if (requiredSize >= outputSize) {
-    LOG_ERR("WEB", "Dropping oversized setting key=%s required=%u bytes", s.key ? s.key : "(null)",
-            static_cast<unsigned>(requiredSize + 1));
-    return 0;
+  // Measure first: on a short buffer serializeJson truncates and returns what it
+  // wrote, which cannot be told apart from an entry that exactly fit.
+  const size_t avail = outputSize > offset ? outputSize - offset : 0;
+  const size_t len = measureJson(doc);
+  if (len < avail) {
+    serializeJson(doc, output + offset, avail);
+  } else {
+    large.reset(new (std::nothrow) char[offset + len + 1]);
+    if (!large) {
+      LOG_ERR("WEB", "OOM: setting JSON for %s (%zu bytes)", s.key ? s.key : "(null)", len);
+      return nullptr;
+    }
+    if (offset > 0) {
+      large[0] = output[0];
+    }
+    serializeJson(doc, large.get() + offset, len + 1);
+    return large.get();
   }
-  return serializeJson(doc, output, outputSize);
+  return output;
 }
 
-// Per-setting buffer cap. measureJson() drops anything that would not fit rather
-// than truncating, so this bounds peak stack use to one setting at a time.
+// Per-setting stack buffer cap. Entries that fit use the stack buffer; larger
+// entries (such as fontFamily with many SD families) fall back to a temporary
+// heap allocation for that single setting.
 constexpr size_t kSettingJsonCap = 768;
 
 struct StreamState {
@@ -124,12 +141,13 @@ struct StreamState {
   void* sinkCtx;
   bool first;
   uint16_t streamed;  // entries serialized and sent
-  uint16_t dropped;   // keyed entries skipped because their JSON exceeded the buffer
+  uint16_t dropped;   // keyed entries skipped because their JSON could not be serialized
 };
 
 // SettingSink for forEachSetting: serialize one setting and push it to the client
 // as a chunk. Holds no heap state between calls — peak memory is one SettingInfo
-// (from the generator) + one JsonDocument + the stack buffer below.
+// (from the generator) + one JsonDocument + the stack buffer below (or a single
+// temporary heap buffer for an oversized setting).
 void streamSettingToSink(void* vstate, SettingInfo&& s) {
   auto* state = static_cast<StreamState*>(vstate);
   if (!s.key) {
@@ -141,16 +159,17 @@ void streamSettingToSink(void* vstate, SettingInfo&& s) {
     buf[0] = ',';
     offset = 1;
   }
-  const size_t written = serializeSettingJson(s, buf + offset, kSettingJsonCap);
-  if (written == 0) {
-    // Oversized: serializeSettingJson already logged the offending key. No comma
-    // emitted and `first` unchanged, so the array stays well-formed.
+  std::unique_ptr<char[]> large;
+  const char* json = serializeSettingJson(s, buf, sizeof(buf), offset, large);
+  if (!json) {
+    // Oversized OOM: serializeSettingJson already logged the offending key. No
+    // comma emitted and `first` unchanged, so the array stays well-formed.
     state->dropped++;
     return;
   }
   state->first = false;
   state->streamed++;
-  state->sink(state->sinkCtx, buf);
+  state->sink(state->sinkCtx, json);
 }
 
 }  // namespace

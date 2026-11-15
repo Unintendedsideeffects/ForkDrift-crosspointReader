@@ -96,3 +96,38 @@ TEST_CASE("UrlUtils: encodeUnsafeUrlChars") {
           "http://example.com/download?file=my%20book.epub&other=a%20b");
   }
 }
+
+TEST_CASE("UrlUtils: isForeignHost") {
+  SUBCASE("captive portal checks are foreign") {
+    CHECK(isForeignHost("connectivitycheck.gstatic.com"));
+    CHECK(isForeignHost("www.google.com"));
+    CHECK(isForeignHost("captive.apple.com"));
+    CHECK(isForeignHost("www.msftconnecttest.com"));
+    CHECK(isForeignHost("detectportal.firefox.com:80"));
+  }
+
+  SUBCASE("reader addresses are not foreign") {
+    CHECK_FALSE(isForeignHost("192.168.4.1"));
+    CHECK_FALSE(isForeignHost("192.168.4.1:80"));
+    CHECK_FALSE(isForeignHost("crosspoint.local"));
+    CHECK_FALSE(isForeignHost("CrossPoint.LOCAL:8080"));
+    CHECK_FALSE(isForeignHost("[fe80::1]:80"));
+  }
+
+  SUBCASE("missing host is not foreign") {
+    CHECK_FALSE(isForeignHost(nullptr));
+    CHECK_FALSE(isForeignHost(""));
+    CHECK_FALSE(isForeignHost(":80"));
+  }
+
+  SUBCASE("single-label names are the reader") {
+    CHECK_FALSE(isForeignHost("crosspoint"));
+    CHECK_FALSE(isForeignHost("crosspoint:80"));
+  }
+
+  SUBCASE("local suffix must be whole") {
+    CHECK(isForeignHost("notlocal.com"));
+    CHECK(isForeignHost("example.localhost"));
+    CHECK_FALSE(isForeignHost(".local"));
+  }
+}
