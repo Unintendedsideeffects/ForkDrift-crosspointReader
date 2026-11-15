@@ -70,6 +70,7 @@ constexpr const char* kSyncSentinelHref = "\x01opds-sync";
 
 // Long-press threshold for Confirm = SYNC.
 constexpr unsigned long kSyncLongPressMs = 600;
+constexpr unsigned long GO_HOME_MS = 1000;
 
 OpdsFilename::Format configuredOpdsFilenameFormat() {
   return SETTINGS.opdsFilenameFormat == CrossPointSettings::OPDS_FILENAME_TITLE_AUTHOR
@@ -409,7 +410,7 @@ void OpdsBookBrowserActivity::navigateToEntry(const OpdsEntry& entry) {
 }
 
 void OpdsBookBrowserActivity::navigateBack() {
-  if (navigationHistory.empty()) {
+  if (navigationHistory.empty() || mappedInput.getHeldTime() >= GO_HOME_MS) {
     onGoHome();
   } else {
     currentPath = navigationHistory.back();

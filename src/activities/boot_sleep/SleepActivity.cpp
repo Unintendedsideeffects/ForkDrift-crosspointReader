@@ -1309,8 +1309,7 @@ void SleepActivity::renderTransparentSleepScreen() const {
   const uint8_t* fb = renderer.getFrameBuffer();
   if (fb) {
     SpiBusMutex::Guard guard;
-    if (!ScreenshotUtil::saveFramebufferAsBmp("/sleep/transparent.bmp", fb, renderer.getDisplayWidth(),
-                                              renderer.getDisplayHeight())) {
+    if (!ScreenshotUtil::saveFramebufferAsBmp("/sleep/transparent.bmp", renderer)) {
       LOG_WRN("SLP", "Failed to save transparent sleep screenshot");
     }
   }

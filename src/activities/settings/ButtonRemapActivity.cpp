@@ -21,6 +21,7 @@ void ButtonRemapActivity::onEnter() {
 
   // Start with all roles unassigned to avoid duplicate blocking.
   currentStep = 0;
+  exitAction = ExitAction::None;
   tempMapping[0] = kUnassigned;
   tempMapping[1] = kUnassigned;
   tempMapping[2] = kUnassigned;
@@ -35,24 +36,52 @@ void ButtonRemapActivity::loop() {
   // Side buttons:
   // - Up: reset mapping to defaults and exit.
   // - Down: cancel without saving.
-  if (mappedInput.wasPressed(MappedInputManager::Button::Up)) {
-    // Persist default mapping immediately so the user can recover quickly.
-    SETTINGS.frontButtonLayout = CrossPointSettings::BACK_CONFIRM_LEFT_RIGHT;
-    SETTINGS.frontButtonBack = CrossPointSettings::FRONT_HW_BACK;
-    SETTINGS.frontButtonConfirm = CrossPointSettings::FRONT_HW_CONFIRM;
-    SETTINGS.frontButtonLeft = CrossPointSettings::FRONT_HW_LEFT;
-    SETTINGS.frontButtonRight = CrossPointSettings::FRONT_HW_RIGHT;
-    SETTINGS.enforceButtonLayoutConstraints();
-    const bool saved = SETTINGS.saveToFile();
-    if (!saved) {
-      LOG_ERR("SET", "Failed to save default front button mapping");
+  // Remember the first side action even if another button is still held.
+  if (exitAction == ExitAction::None || exitAction == ExitAction::Save) {
+    if (mappedInput.wasReleased(MappedInputManager::Button::Up)) {
+      exitAction = ExitAction::Reset;
+    } else if (mappedInput.wasReleased(MappedInputManager::Button::Down)) {
+      exitAction = ExitAction::Cancel;
     }
-    finish();
-    return;
   }
 
-  if (mappedInput.wasPressed(MappedInputManager::Button::Down)) {
-    // Exit without changing settings.
+  // Finish the entire gesture before returning to Settings or changing the live mapping.
+  if (exitAction != ExitAction::None) {
+    if (mappedInput.isPressed(MappedInputManager::Button::Back) ||
+        mappedInput.isPressed(MappedInputManager::Button::Confirm) ||
+        mappedInput.isPressed(MappedInputManager::Button::Left) ||
+        mappedInput.isPressed(MappedInputManager::Button::Right) ||
+        mappedInput.isPressed(MappedInputManager::Button::Up) ||
+        mappedInput.isPressed(MappedInputManager::Button::Down)) {
+      return;
+    }
+    switch (exitAction) {
+      case ExitAction::None:
+        return;
+      case ExitAction::Save: {
+        applyTempMapping();
+        const bool saved = SETTINGS.saveToFile();
+        if (!saved) {
+          LOG_ERR("SET", "Failed to save front button mapping");
+        }
+        break;
+      }
+      case ExitAction::Reset: {
+        SETTINGS.frontButtonLayout = CrossPointSettings::BACK_CONFIRM_LEFT_RIGHT;
+        SETTINGS.frontButtonBack = CrossPointSettings::FRONT_HW_BACK;
+        SETTINGS.frontButtonConfirm = CrossPointSettings::FRONT_HW_CONFIRM;
+        SETTINGS.frontButtonLeft = CrossPointSettings::FRONT_HW_LEFT;
+        SETTINGS.frontButtonRight = CrossPointSettings::FRONT_HW_RIGHT;
+        SETTINGS.enforceButtonLayoutConstraints();
+        const bool saved = SETTINGS.saveToFile();
+        if (!saved) {
+          LOG_ERR("SET", "Failed to save default front button mapping");
+        }
+        break;
+      }
+      case ExitAction::Cancel:
+        break;
+    }
     finish();
     return;
   }
@@ -78,14 +107,7 @@ void ButtonRemapActivity::loop() {
     currentStep++;
 
     if (currentStep >= kRoleCount) {
-      // All roles assigned; save to settings and exit.
-      applyTempMapping();
-      const bool saved = SETTINGS.saveToFile();
-      if (!saved) {
-        LOG_ERR("SET", "Failed to save front button mapping");
-      }
-      finish();
-      return;
+      exitAction = ExitAction::Save;
     }
 
     requestUpdate();
