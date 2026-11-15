@@ -272,12 +272,15 @@ void ChapterHtmlSlimParser::startNewTextBlock(const BlockStyle& blockStyle) {
     if (listItemBulletOnly) {
       const auto style = currentTextBlock->getBlockStyle();
       currentTextBlock->setBlockStyle(style.getCombinedBlockStyle(blockStyle, BlockStyle::CombineAxis::Vertical));
+      currentTextBlock->setHyphenationEnabled(blockHyphenationEnabled());
       flushPendingAnchor();
       return;
     }
 
     // already have a text block running and it is empty - just reuse it
     if (currentTextBlock->isEmpty()) {
+      // The reused block may have been created on the other side of a heading boundary.
+      currentTextBlock->setHyphenationEnabled(blockHyphenationEnabled());
       // The stack accumulates horizontal margins and text properties from ancestors.
       // Vertical margins are per-element and not inherited through the stack, but
       // container elements deposit their vertical margins on the empty block when they
@@ -312,8 +315,9 @@ void ChapterHtmlSlimParser::startNewTextBlock(const BlockStyle& blockStyle) {
   // If the pending anchor is a TOC chapter boundary, force a page break after the previous
   // block is flushed so the chapter starts on a fresh page.
   flushPendingAnchor();
-  currentTextBlock.reset(new (std::nothrow) ParsedText(extraParagraphSpacing, forceParagraphIndents, hyphenationEnabled,
-                                                       focusReadingEnabled, blockStyle, guideReadingEnabled));
+  currentTextBlock.reset(new (std::nothrow)
+                             ParsedText(extraParagraphSpacing, forceParagraphIndents, blockHyphenationEnabled(),
+                                        focusReadingEnabled, blockStyle, guideReadingEnabled));
   if (!currentTextBlock) {
     LOG_ERR("EHP", "OOM: ParsedText");
   }
@@ -1487,6 +1491,7 @@ void XMLCALL ChapterHtmlSlimParser::startElement(void* userData, const XML_Char*
     }
     self->applyBlockFontScale(headerBlockStyle, cssStyle, name);
     headerBlockStyle.keepWithNext = true;
+    self->headingDepth = std::min(self->headingDepth, self->depth);
     auto accumulated =
         self->blockStyleStack.back().getCombinedBlockStyle(headerBlockStyle, BlockStyle::CombineAxis::Horizontal);
     self->assignBlockFont(accumulated);
@@ -2014,6 +2019,11 @@ void XMLCALL ChapterHtmlSlimParser::endElement(void* userData, const XML_Char* n
   // Leaving bold tag
   if (self->boldUntilDepth == self->depth) {
     self->boldUntilDepth = INT_MAX;
+  }
+
+  // Leaving heading: the block opened after it hyphenates again
+  if (self->headingDepth == self->depth) {
+    self->headingDepth = INT_MAX;
   }
 
   // Leaving italic tag

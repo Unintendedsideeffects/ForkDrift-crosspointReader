@@ -55,7 +55,9 @@ namespace {
 // before (partial truncation was a documented trade); they can't be told apart on
 // SD, so every v39 section rebuilds lazily. Progress, bookmarks, annotations and
 // thumbs live in other files and are untouched.
-constexpr uint8_t SECTION_FILE_VERSION = 40;
+// v41: SD-font layout rounds each glyph advance (and halves SUP/SUB) to match drawing; headings
+// are not hyphenated.
+constexpr uint8_t SECTION_FILE_VERSION = 41;
 constexpr uint32_t HEADER_SIZE =
     sizeof(uint8_t) + sizeof(int) + sizeof(float) + sizeof(bool) + sizeof(bool) + sizeof(uint8_t) + sizeof(uint16_t) +
     sizeof(uint16_t) + sizeof(uint16_t) + sizeof(bool) + sizeof(bool) + sizeof(uint8_t) + sizeof(bool) + sizeof(bool) +
