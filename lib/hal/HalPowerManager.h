@@ -24,12 +24,13 @@ class HalPowerManager {
   bool _batteryUseI2C = false;                   // True if using I2C fuel gauge (X3), false for ADC (X4)
   mutable int _batteryCachedPercent = 0;         // Last read battery percentage (0-100)
   mutable unsigned long _batteryLastPollMs = 0;  // Timestamp of last battery read in milliseconds
+  mutable bool _batteryPollStarted = false;      // Zero percent and millis() == 0 are valid samples
   SemaphoreHandle_t modeMutex = nullptr;         // Protect access to power state / lockCount
 
  public:
   static constexpr int LOW_POWER_FREQ = 10;                    // MHz
-  static constexpr unsigned long IDLE_POWER_SAVING_MS = 3000;  // ms
-  static constexpr unsigned long BATTERY_POLL_MS = 1500;       // ms
+  static constexpr unsigned long IDLE_POWER_SAVING_MS = 1000;  // ms
+  static constexpr unsigned long BATTERY_POLL_MS = 30000;      // ms
 
   void begin();
 

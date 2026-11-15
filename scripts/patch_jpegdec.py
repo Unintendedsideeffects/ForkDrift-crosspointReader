@@ -74,6 +74,40 @@ def _apply_mcu_skip_fixes(filepath):
     if old_chroma_skip in content:
         content = content.replace(old_chroma_skip, new_chroma_skip, 1)
 
+    # CrossInk 0a46bcc38: a luma-only progressive scan stores one 8x8 block per MCU
+    # even when the frame is 4:2:2/4:2:0. Decoding it on the frame's interleaved MCU
+    # grid consumes extra edge blocks and shifts each row (skewed covers). Use the
+    # single-block geometry for that scan, then restore the frame sampling.
+    old_luma_geom = (
+        "        pJPEG->ucPixelType = EIGHT_BIT_GRAYSCALE; // switch to grayscale output\n"
+        "    }\n"
+        "    // reorder and fix the quantization table for decoding\n"
+    )
+    new_luma_geom = (
+        "        pJPEG->ucPixelType = EIGHT_BIT_GRAYSCALE; // switch to grayscale output\n"
+        "    }\n"
+        "    // CrossPoint patch: non-interleaved progressive luma uses its own block grid\n"
+        "    const uint8_t ucFrameSubSample = pJPEG->ucSubSample;\n"
+        "    if (pJPEG->ucMode == 0xc2 && pJPEG->ucPixelType >= EIGHT_BIT_GRAYSCALE &&\n"
+        "        pJPEG->ucComponentsInScan == 1 && pJPEG->JPCI[0].component_needed)\n"
+        "        pJPEG->ucSubSample = 0x00;\n"
+        "    // reorder and fix the quantization table for decoding\n"
+    )
+    old_luma_restore = (
+        "        pJPEG->iError = JPEG_DECODE_ERROR;\n"
+        "    return (iErr == 0);\n"
+        "} /* DecodeJPEG() */"
+    )
+    new_luma_restore = (
+        "        pJPEG->iError = JPEG_DECODE_ERROR;\n"
+        "    pJPEG->ucSubSample = ucFrameSubSample;\n"
+        "    return (iErr == 0);\n"
+        "} /* DecodeJPEG() */"
+    )
+    if old_luma_geom in content and old_luma_restore in content:
+        content = content.replace(old_luma_geom, new_luma_geom, 1)
+        content = content.replace(old_luma_restore, new_luma_restore, 1)
+
     if content != original:
         with open(filepath, "w", encoding="utf-8") as f:
             f.write(content)

@@ -157,7 +157,7 @@ void HalPowerManager::startDeepSleep(HalGPIO& gpio, uint64_t timerWakeupMicros) 
 uint16_t HalPowerManager::getBatteryPercentage() const {
   if (_batteryUseI2C) {
     const unsigned long now = millis();
-    if (_batteryLastPollMs != 0 && (now - _batteryLastPollMs) < BATTERY_POLL_MS) {
+    if (_batteryPollStarted && (now - _batteryLastPollMs) < BATTERY_POLL_MS) {
       return _batteryCachedPercent;
     }
 
@@ -167,11 +167,13 @@ uint16_t HalPowerManager::getBatteryPercentage() const {
     Wire.write(BQ27220_SOC_REG);
     if (Wire.endTransmission(false) != 0) {
       _batteryLastPollMs = now;
+      _batteryPollStarted = true;
       return _batteryCachedPercent;
     }
     Wire.requestFrom(static_cast<uint8_t>(I2C_ADDR_BQ27220), static_cast<uint8_t>(2), static_cast<uint8_t>(true));
     if (Wire.available() < 2) {
       _batteryLastPollMs = now;
+      _batteryPollStarted = true;
       return _batteryCachedPercent;
     }
     const uint8_t lo = Wire.read();
@@ -179,6 +181,7 @@ uint16_t HalPowerManager::getBatteryPercentage() const {
     const uint16_t soc = (hi << 8) | lo;
     _batteryCachedPercent = soc > 100 ? 100 : soc;
     _batteryLastPollMs = now;
+    _batteryPollStarted = true;
     return _batteryCachedPercent;
   }
   static const BatteryMonitor battery = BatteryMonitor(BAT_GPIO0);
@@ -189,19 +192,21 @@ uint16_t HalPowerManager::getBatteryPercentage() const {
   // activity instead of charge. On this path _batteryCachedPercent is stored at
   // 10x scale, so the cached early-return must divide by 10.
   const unsigned long now = millis();
-  if (_batteryLastPollMs != 0 && (now - _batteryLastPollMs) < BATTERY_POLL_MS) {
+  if (_batteryPollStarted && (now - _batteryLastPollMs) < BATTERY_POLL_MS) {
     return _batteryCachedPercent / 10;
   }
   _batteryLastPollMs = now;
 
   const uint16_t sample = readPercentageMedian(battery);
 
-  // smooth the battery %.
-  if (_batteryCachedPercent == 0) {
+  // Smooth the battery %. Seed from the first sample only: a genuine 0% reading
+  // must not look like "unseeded" and reset the average on every poll.
+  if (!_batteryPollStarted) {
     _batteryCachedPercent = 10 * sample;
   } else {
     _batteryCachedPercent = (_batteryCachedPercent * 9 + sample * 10) / 10;
   }
+  _batteryPollStarted = true;
   return _batteryCachedPercent / 10;
 }
 

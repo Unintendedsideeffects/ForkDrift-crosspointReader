@@ -108,8 +108,6 @@ void ActivityManager::renderTaskLoop() {
 }
 
 void ActivityManager::loop() {
-  bool activityChanged = false;
-
   if (currentActivity) {
     // Note: do not hold a lock here, the loop() method must be responsible for acquire one if needed
     currentActivity->loop();
@@ -119,6 +117,12 @@ void ActivityManager::loop() {
   if (backgroundServer && backgroundServer->isRunning()) {
     backgroundServer->handleClient();
   }
+
+  processPendingActivities();
+}
+
+void ActivityManager::processPendingActivities() {
+  bool activityChanged = false;
 
   while (pendingAction != PendingAction::None) {
     if (pendingAction == PendingAction::Pop) {
@@ -389,7 +393,11 @@ void ActivityManager::completeOpenReader() {
 
 void ActivityManager::goToSleep() {
   replaceActivity(std::make_unique<SleepActivity>(renderer, mappedInput));
-  loop();  // Important: sleep screen must be rendered immediately, the caller will go to sleep right after this returns
+  // Do not poll the outgoing activity again: input capture has stopped, so its
+  // stale input state can still hold the Power press and fire a long-press
+  // shortcut. Apply the replace only; SleepActivity renders in onEnter, before
+  // the caller powers down. The outgoing activity's onExit still saves state.
+  processPendingActivities();
 }
 
 void ActivityManager::goToBoot() { replaceActivity(std::make_unique<BootActivity>(renderer, mappedInput)); }

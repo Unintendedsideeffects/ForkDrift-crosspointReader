@@ -1565,6 +1565,10 @@ void EpubReaderActivity::queueKOReaderPushOnClose() {
   record.document = KOREADER_STORE.getMatchMethod() == DocumentMatchMethod::FILENAME
                         ? KOReaderDocumentId::calculateFromFilename(epub->getPath())
                         : KOReaderDocumentId::calculate(epub->getPath());
+  if (record.document.empty()) {
+    LOG_ERR("KOSync", "Could not hash the book; not queuing a push");
+    return;
+  }
   record.xpath = koPosition.xpath;
   record.percentage = koPosition.percentage;
   kosync_pending::queue(std::move(record));

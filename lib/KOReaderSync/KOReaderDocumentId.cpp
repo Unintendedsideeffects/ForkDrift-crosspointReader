@@ -72,19 +72,25 @@ std::string KOReaderDocumentId::calculate(const std::string& filePath) {
     }
 
     // Seek to offset
+    // A failed seek or short read would hash a different byte set than KOReader
+    // does, yielding a plausible but wrong document ID. Fail instead.
     if (!file.seekSet(offset)) {
-      LOG_DBG("KODoc", "Failed to seek to offset %zu", offset);
-      continue;
+      LOG_ERR("KODoc", "Failed to seek to offset %zu", offset);
+      file.close();
+      return {};
     }
 
     // Read up to CHUNK_SIZE bytes
     const size_t bytesToRead = std::min(CHUNK_SIZE, fileSize - offset);
     const size_t bytesRead = file.read(buffer, bytesToRead);
 
-    if (bytesRead > 0) {
-      md5.add(buffer, bytesRead);
-      totalBytesRead += bytesRead;
+    if (bytesRead != bytesToRead) {
+      LOG_ERR("KODoc", "Incomplete hash read at offset %zu", offset);
+      file.close();
+      return {};
     }
+    md5.add(buffer, bytesRead);
+    totalBytesRead += bytesRead;
   }
 
   // Calculate final hash
