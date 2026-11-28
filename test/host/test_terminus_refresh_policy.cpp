@@ -100,6 +100,11 @@ TEST_CASE("terminus charging dashboard: unplugging always hands over to deep sle
   CHECK(classifyChargingDashboardTick(false, false, false) == DashboardTick::Sleep);
   CHECK(classifyChargingDashboardTick(false, true, false) == DashboardTick::Sleep);
   CHECK(classifyChargingDashboardTick(false, true, true) == DashboardTick::Sleep);
+
+  // Once sleep has been entered, subsequent ticks while still unplugged must STAY,
+  // never emitting Sleep repeatedly.
+  CHECK(classifyChargingDashboardTick(false, false, false, /*sleepEntered=*/true) == DashboardTick::Stay);
+  CHECK(classifyChargingDashboardTick(false, true, true, /*sleepEntered=*/true) == DashboardTick::Stay);
 }
 
 TEST_CASE("terminus charging dashboard: refresh only when due and nothing is in flight") {
